@@ -49,6 +49,14 @@ def test_viral_script_meets_quality_gate() -> None:
     assert "hello dosto" not in pkg.voice_script.lower()
 
 
+def test_nextlevelai_is_india_hinglish_only() -> None:
+    from core.config import AgencyConfig
+
+    cfg = AgencyConfig()
+    assert cfg.audience_region == "India"
+    assert cfg.language_style == "Hinglish"
+
+
 def test_discord_command_parser() -> None:
     assert "Hermes Online" in handle_discord_command("!status")
     assert "Commands:" in handle_discord_command("unknown")

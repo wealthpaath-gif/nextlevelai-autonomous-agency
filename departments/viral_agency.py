@@ -121,7 +121,7 @@ def generate_viral_script(topic: str, summary: str, style: str = "fast") -> Scri
     winning_hooks = "; ".join(strategy.get("winning_hooks", [])[:3])
 
     prompt = f"""
-You are the Executive Viral Storyteller for NextLevel AI (Indian tech/AI audience).
+You are the Executive Viral Storyteller for NextLevel AI (strictly India-based Hinglish audience — NEVER pure English like WealthPaath).
 Topic: {topic}
 Context: {summary}
 Style: {style} (fast=35s punchy, deep=50s detailed)
@@ -129,13 +129,13 @@ Winning hooks to inspire: {winning_hooks}
 Avoid: {avoid_list}
 
 Return ONLY valid JSON with keys:
-- "hook": 1 shocking 0-3s scroll-stopper sentence in Hinglish
-- "voice_script": 75-115 words natural conversational Hinglish (like a witty Indian friend, NO "Hello dosto", include 1 brief relatable joke/sarcasm, clear practical steps, seamless loop ending back to hook, and reason-based CTA for NextLevel AI)
-- "caption_lines": array of 6-8 short punchy on-screen visual beat lines
-- "youtube_title": <=70 char high-CTR title
-- "youtube_description": 3-line Hinglish/English SEO summary + CTA
-- "blog_markdown": 250-word structured Hinglish+English guide for Blogspot
-- "hashtags": exact 5 relevant hashtags
+- "hook": 1 shocking 0-3s scroll-stopper sentence in conversational Indian Hinglish
+- "voice_script": 75-115 words natural India-based conversational Hinglish (like a witty Indian friend, NO "Hello dosto", include 1 brief relatable Indian joke/sarcasm, clear practical steps, seamless loop ending back to hook, and reason-based CTA for NextLevel AI)
+- "caption_lines": array of 6-8 short punchy on-screen visual beat lines (Hinglish)
+- "youtube_title": <=70 char high-CTR Hinglish/India title
+- "youtube_description": 3-line India-based Hinglish SEO summary + CTA
+- "blog_markdown": 250-word structured India-based Hinglish step-by-step guide for Blogspot
+- "hashtags": exact 5 relevant India/AI hashtags
 """
 
     best_pkg: dict[str, Any] | None = None

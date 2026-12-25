@@ -81,6 +81,8 @@ def is_ig_fb_schedule_locked(today: date | None = None) -> tuple[bool, str]:
 @dataclass(frozen=True)
 class AgencyConfig:
     brand_name: str = os.getenv("BRAND_NAME", "NextLevel AI")
+    audience_region: str = "India"
+    language_style: str = "Hinglish"
     ig_handle: str = os.getenv("IG_HANDLE", "@nextlevelai.dipe")
     fb_page_name: str = os.getenv("FB_PAGE_NAME", "Nextlevelai.dipe")
     gmail_user: str = os.getenv("GMAIL_USER", "business.nextlevelai@gmail.com")
