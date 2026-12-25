@@ -23,6 +23,7 @@ from core.config import OUTPUT_DIR, TEMP_DIR, get_elevenlabs_keys
 @dataclass
 class RenderedMedia:
     video_path: Path
+    cover_path: Path
     audio_path: Path
     duration_sec: float
     tts_engine: str
@@ -255,8 +256,19 @@ def render_vertical_video(
     captions = extract_word_timestamps(final_audio, script_text, duration_sec)
     (TEMP_DIR / f"{slug}_captions.json").write_text(json.dumps(captions, indent=2), encoding="utf-8")
 
+    cover_path = OUTPUT_DIR / f"{slug}_cover.jpg"
+    cover_img = Image.new("RGB", (1080, 1920), "#07090F")
+    cdraw = ImageDraw.Draw(cover_img)
+    cdraw.rounded_rectangle([90, 320, 990, 1600], radius=48, fill="#0F172A", outline="#00F0FF", width=8)
+    cdraw.rounded_rectangle([140, 380, 520, 460], radius=20, fill="#FF2A4B")
+    cdraw.text((170, 405), "NEXTLEVEL AI  •  VIRAL", fill="#FFFFFF", font=ImageFont.load_default())
+    cdraw.text((140, 640), (caption_lines[0] if caption_lines else topic)[:32], fill="#FFE600", font=ImageFont.load_default())
+    cdraw.text((140, 820), topic[:38], fill="#FFFFFF", font=ImageFont.load_default())
+    cover_img.save(cover_path, quality=92)
+
     return RenderedMedia(
         video_path=out_mp4,
+        cover_path=cover_path,
         audio_path=final_audio,
         duration_sec=round(duration_sec, 2),
         tts_engine=tts_engine,

@@ -40,7 +40,8 @@ def cleanup_temp_storage(keep_output_in_dry_run: bool = False) -> int:
             removed += 1
 
     if not keep_output_in_dry_run:
-        for f in OUTPUT_DIR.glob("*.mp4"):
-            f.unlink(missing_ok=True)
-            removed += 1
+        for pattern in ("*.mp4", "*_cover.jpg"):
+            for f in OUTPUT_DIR.glob(pattern):
+                f.unlink(missing_ok=True)
+                removed += 1
     return removed
