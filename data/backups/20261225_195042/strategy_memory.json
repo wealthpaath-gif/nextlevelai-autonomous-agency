@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "winning_hooks": [
+    "Shocking ₹/time loss contrast in first 2.5 seconds",
+    "Hidden free AI alternative vs paid ₹1,500+/mo subscription",
+    "3-step live automation proof before explaining the tool"
+  ],
+  "avoid_patterns": [
+    "Generic intro ('Hello dosto', 'Aaj hum baat karenge')",
+    "Static frames longer than 2 seconds",
+    "Robotic un-paced TTS without emotional pauses"
+  ],
+  "mistakes_learned": [
+    {
+      "department": "distributor",
+      "error": "yt_ch1 upload failed: <HttpError 401 when requesting None returned \"Unauthorized\". Details: \"[{'message': 'Unauthorized', 'domain': 'youtube.header', 'reason': 'youtubeSignupRequired', 'location': 'Au",
+      "fix": "Check YT OAuth token",
+      "timestamp_ist": "2026-12-25T19:50:37.270658+05:30"
+    },
+    {
+      "department": "distributor",
+      "error": "yt_ch2 upload failed: <HttpError 401 when requesting None returned \"Unauthorized\". Details: \"[{'message': 'Unauthorized', 'domain': 'youtube.header', 'reason': 'youtubeSignupRequired', 'location': 'Au",
+      "fix": "Check YT OAuth token",
+      "timestamp_ist": "2026-12-25T19:50:42.321127+05:30"
+    }
+  ],
+  "platform_notes": {
+    "youtube_ch1": "High-CTR AI tools & tutorials",
+    "youtube_ch2": "Fast AI news, breaking drops & comparisons",
+    "blogspot": "SEO Hinglish/English step-by-step companion guides"
+  }
+}
