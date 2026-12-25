@@ -1,0 +1,98 @@
+"""Hermes Main Orchestrator — Coordinates all 7 departments with anti-ban & isolation guards."""
+
+from __future__ import annotations
+
+import argparse
+import re
+
+from core.auto_learn import log_mistake_and_adapt
+from core.config import assert_business_isolation, ist_now
+from core.memory_db import init_db
+from departments.discord_bot import send_discord_alert
+from departments.distributor import distribute_all
+from departments.email_guardian import send_agency_email
+from departments.security_backup import backup_agency_state, cleanup_temp_storage
+from departments.studio_engine import render_vertical_video
+from departments.trend_radar import fetch_fresh_trend
+from departments.viral_agency import generate_viral_script
+
+
+def _slugify(text: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9]+", "_", text.lower()).strip("_")
+    return (cleaned[:36] or "nextlevel_ai_reel") + "_" + ist_now().strftime("%Y%m%d_%H%M")
+
+
+def run_pipeline(topic: str = "", style: str = "fast", dry_run: bool = False) -> dict:
+    """Execute the full autonomous agency pipeline for NextLevel AI."""
+    assert_business_isolation()
+    init_db()
+    run_id = ist_now().strftime("run_%Y%m%d_%H%M%S")
+
+    try:
+        trend = fetch_fresh_trend(manual_topic=topic or None, capture_proof=not dry_run)
+        pkg = generate_viral_script(trend.title, trend.summary, style=style)
+        slug = _slugify(trend.title)
+        try:
+            media = render_vertical_video(
+                script_text=pkg.voice_script,
+                caption_lines=pkg.caption_lines,
+                topic=trend.title,
+                slug=slug,
+            )
+        except Exception as render_exc:
+            log_mistake_and_adapt(
+                "studio_engine",
+                f"Primary render failed: {render_exc}",
+                "Auto-cleaned temp_render and retried render_vertical_video",
+            )
+            cleanup_temp_storage(keep_output_in_dry_run=True)
+            media = render_vertical_video(
+                script_text=pkg.voice_script,
+                caption_lines=pkg.caption_lines,
+                topic=trend.title,
+                slug=f"{slug}_retry",
+            )
+        dist_results = distribute_all(media.video_path, pkg, run_id=run_id, dry_run=dry_run)
+        backup_dir = backup_agency_state()
+        cleaned = cleanup_temp_storage(keep_output_in_dry_run=dry_run)
+
+        summary = (
+            f"Run: `{run_id}` | Style: `{style}` | TTS: `{media.tts_engine}`\n"
+            f"Topic: **{trend.title}** (Virality: `{pkg.virality_score}/10`)\n"
+            f"Video: `{media.video_path.name}` ({media.duration_sec}s)\n"
+            f"Distribution: `{dist_results}`\n"
+            f"Backup: `{backup_dir}` | Temp files purged: `{cleaned}`"
+        )
+        send_discord_alert("Hermes Run Completed", summary, color=0x00F0FF)
+        if not dry_run:
+            send_agency_email(f"Run Report: {trend.title[:45]}", summary)
+
+        return {
+            "status": "SUCCESS",
+            "run_id": run_id,
+            "topic": trend.title,
+            "virality_score": pkg.virality_score,
+            "tts_engine": media.tts_engine,
+            "video_path": str(media.video_path),
+            "distribution": dist_results,
+        }
+    except Exception as exc:
+        log_mistake_and_adapt("hermes_orchestrator", str(exc), "Auto-captured exception in run_pipeline")
+        send_discord_alert("Hermes Run FAILED", f"Run `{run_id}` failed: {exc}", color=0xFF2A4B)
+        send_agency_email("URGENT: Hermes Pipeline Failure", f"Run {run_id} failed:\n{exc}")
+        raise
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Hermes Autonomous Media Agency Orchestrator")
+    parser.add_argument("--topic", default="", help="Optional manual topic override")
+    parser.add_argument("--style", default="fast", choices=["fast", "deep"], help="Pacing style")
+    parser.add_argument("--dry-run", action="store_true", help="Render locally without external uploads")
+    args = parser.parse_args()
+
+    result = run_pipeline(topic=args.topic, style=args.style, dry_run=args.dry_run)
+    print(result)
+
+
+if __name__ == "__main__":
+    main()

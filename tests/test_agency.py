@@ -1,0 +1,54 @@
+"""Verification suite for NextLevel AI Autonomous Agency."""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from core.config import assert_business_isolation, get_elevenlabs_keys, is_ig_fb_schedule_locked
+from departments.discord_bot import handle_discord_command
+from departments.viral_agency import generate_viral_script
+
+
+def test_business_isolation_blocks_wealthpaath(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GMAIL_USER", "wealthpaath@gmail.com")
+    with pytest.raises(RuntimeError, match="ISOLATION VIOLATION"):
+        assert_business_isolation()
+
+
+def test_business_isolation_blocks_whatsapp(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GMAIL_USER", "business.nextlevelai@gmail.com")
+    monkeypatch.setenv("WHATSAPP_ACCESS_TOKEN", "fake")
+    with pytest.raises(RuntimeError, match="ISOLATION VIOLATION"):
+        assert_business_isolation()
+
+
+def test_ig_fb_schedule_lock_protects_meta_queue() -> None:
+    locked_before, _ = is_ig_fb_schedule_locked(today=date(2026, 12, 25))
+    assert locked_before is True
+
+    locked_after, _ = is_ig_fb_schedule_locked(today=date(2027, 1, 23))
+    assert locked_after is False
+
+
+def test_elevenlabs_key_pool_loaded() -> None:
+    keys = get_elevenlabs_keys()
+    assert len(keys) >= 1
+
+
+def test_viral_script_meets_quality_gate() -> None:
+    pkg = generate_viral_script(
+        "Free AI Coding Agent Workflow",
+        "Automate repetitive coding tasks in 2 minutes at zero cost.",
+        style="fast",
+    )
+    assert pkg.virality_score >= 8.8
+    assert len(pkg.hashtags) == 5
+    assert "hello dosto" not in pkg.voice_script.lower()
+
+
+def test_discord_command_parser() -> None:
+    assert "Hermes Online" in handle_discord_command("!status")
+    assert "Commands:" in handle_discord_command("unknown")

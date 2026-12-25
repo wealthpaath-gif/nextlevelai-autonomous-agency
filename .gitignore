@@ -1,0 +1,22 @@
+# Secrets & local config (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Rendered media & temp files (keep GitHub repo lean)
+temp_render/
+output/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.png
+*.jpg
+!assets/static/**
+
+# Python & caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/

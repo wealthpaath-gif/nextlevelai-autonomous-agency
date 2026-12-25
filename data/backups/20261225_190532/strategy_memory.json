@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "winning_hooks": [
+    "Shocking \u20b9/time loss contrast in first 2.5 seconds",
+    "Hidden free AI alternative vs paid \u20b91,500+/mo subscription",
+    "3-step live automation proof before explaining the tool"
+  ],
+  "avoid_patterns": [
+    "Generic intro ('Hello dosto', 'Aaj hum baat karenge')",
+    "Static frames longer than 2 seconds",
+    "Robotic un-paced TTS without emotional pauses"
+  ],
+  "mistakes_learned": [],
+  "platform_notes": {
+    "youtube_ch1": "High-CTR AI tools & tutorials",
+    "youtube_ch2": "Fast AI news, breaking drops & comparisons",
+    "blogspot": "SEO Hinglish/English step-by-step companion guides"
+  }
+}
