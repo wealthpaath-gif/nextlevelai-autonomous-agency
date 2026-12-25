@@ -80,4 +80,25 @@ def draft_sponsor_reply(sender_email: str, subject: str, body: str) -> dict[str,
             """,
             (sender_email[:120], subject[:160], status, ist_now().isoformat()),
         )
+    if status == "DRAFT_READY":
+        from departments.discord_bot import send_discord_alert
+
+        send_discord_alert(
+            "Sponsor Lead — Approval Needed",
+            f"**From:** {sender_email}\n**Subject:** {subject}\n\n**Draft Reply:**\n{reply}",
+            color=0x22C55E,
+        )
     return {"status": status, "draft_reply": reply}
+
+
+def find_placeholder_affiliates() -> list[str]:
+    """Return program IDs that still use sample placeholder URLs."""
+    if not CATALOG_PATH.exists():
+        return []
+    catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    placeholders: list[str] = []
+    for prog in catalog.get("programs", []):
+        url = (prog.get("url") or "").lower()
+        if "nextlevelai" in url and "blogspot" not in url:
+            placeholders.append(prog["id"])
+    return placeholders

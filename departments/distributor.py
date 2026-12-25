@@ -102,9 +102,18 @@ def publish_youtube_channel(
         record_publication(run_id, "youtube", channel_key, pkg.topic, vid_id, "PUBLISHED")
         return {"platform": "youtube", "channel": channel_key, "status": "PUBLISHED", "id": vid_id}
     except Exception as exc:
-        log_mistake_and_adapt("distributor", f"{channel_key} upload failed: {exc}", "Check YT OAuth token")
+        err_str = str(exc)
+        log_mistake_and_adapt("distributor", f"{channel_key} upload failed: {err_str}", "Check YT OAuth token")
         record_publication(run_id, "youtube", channel_key, pkg.topic, "", "FAILED")
-        return {"platform": "youtube", "channel": channel_key, "status": "FAILED", "error": str(exc)}
+        if any(tok in err_str.lower() for tok in ("invalid_grant", "token", "401", "403", "expired")):
+            from departments.discord_bot import send_discord_alert
+
+            send_discord_alert(
+                f"Human Verification Needed: {channel_key}",
+                f"OAuth token expired or rejected (`{err_str[:180]}`). Re-authorize or Publish App on Google Cloud Console.",
+                color=0xFF2A4B,
+            )
+        return {"platform": "youtube", "channel": channel_key, "status": "FAILED", "error": err_str}
 
 
 def publish_blogspot(pkg: ScriptPackage, run_id: str, dry_run: bool = False) -> dict[str, Any]:

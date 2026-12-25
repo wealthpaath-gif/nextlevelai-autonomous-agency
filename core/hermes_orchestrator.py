@@ -11,7 +11,7 @@ from core.memory_db import init_db
 from departments.discord_bot import send_discord_alert
 from departments.distributor import distribute_all
 from departments.email_guardian import send_agency_email
-from departments.revenue_agent import match_affiliate_offer
+from departments.revenue_agent import find_placeholder_affiliates, match_affiliate_offer
 from departments.security_backup import backup_agency_state, cleanup_temp_storage
 from departments.studio_engine import render_vertical_video
 from departments.trend_radar import fetch_fresh_trend
@@ -75,6 +75,13 @@ def run_pipeline(topic: str = "", style: str = "fast", dry_run: bool = False) ->
             f"Backup: `{backup_dir}` | Temp files purged: `{cleaned}`"
         )
         send_discord_alert("Hermes Run Completed", summary, color=0x00F0FF)
+        pending_aff = find_placeholder_affiliates()
+        if pending_aff and not dry_run:
+            send_discord_alert(
+                "Affiliate Links Needed (Human Action)",
+                f"Send `!affiliate <id> <your-real-url>` for: `{', '.join(pending_aff)}`",
+                color=0xFFE600,
+            )
         if not dry_run:
             send_agency_email(f"Run Report: {trend.title[:45]}", summary)
 

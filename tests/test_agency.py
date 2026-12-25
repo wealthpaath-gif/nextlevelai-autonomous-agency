@@ -58,11 +58,12 @@ def test_nextlevelai_is_india_hinglish_only() -> None:
 
 
 def test_revenue_agent_affiliate_and_sponsor() -> None:
-    from departments.revenue_agent import draft_sponsor_reply, match_affiliate_offer
+    from departments.revenue_agent import draft_sponsor_reply, find_placeholder_affiliates, match_affiliate_offer
 
     aff = match_affiliate_offer("Free AI Automation Workflow", "Automate tasks")
     assert aff["matched"] is True
     assert "affiliate" in aff["footer"].lower()
+    assert isinstance(find_placeholder_affiliates(), list)
 
     spam = draft_sponsor_reply("x@scam.com", "Bank OTP required", "Send otp")
     assert spam["status"] == "IGNORED_SPAM"
