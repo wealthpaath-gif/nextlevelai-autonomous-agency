@@ -57,6 +57,20 @@ def test_nextlevelai_is_india_hinglish_only() -> None:
     assert cfg.language_style == "Hinglish"
 
 
+def test_revenue_agent_affiliate_and_sponsor() -> None:
+    from departments.revenue_agent import draft_sponsor_reply, match_affiliate_offer
+
+    aff = match_affiliate_offer("Free AI Automation Workflow", "Automate tasks")
+    assert aff["matched"] is True
+    assert "affiliate" in aff["footer"].lower()
+
+    spam = draft_sponsor_reply("x@scam.com", "Bank OTP required", "Send otp")
+    assert spam["status"] == "IGNORED_SPAM"
+
+    legit = draft_sponsor_reply("brand@ai.com", "Paid Reel Collaboration", "Want 1 Short")
+    assert legit["status"] == "DRAFT_READY"
+
+
 def test_discord_command_parser() -> None:
     assert "Hermes Online" in handle_discord_command("!status")
     assert "Commands:" in handle_discord_command("unknown")

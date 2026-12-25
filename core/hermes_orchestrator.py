@@ -11,6 +11,7 @@ from core.memory_db import init_db
 from departments.discord_bot import send_discord_alert
 from departments.distributor import distribute_all
 from departments.email_guardian import send_agency_email
+from departments.revenue_agent import match_affiliate_offer
 from departments.security_backup import backup_agency_state, cleanup_temp_storage
 from departments.studio_engine import render_vertical_video
 from departments.trend_radar import fetch_fresh_trend
@@ -31,6 +32,10 @@ def run_pipeline(topic: str = "", style: str = "fast", dry_run: bool = False) ->
     try:
         trend = fetch_fresh_trend(manual_topic=topic or None, capture_proof=not dry_run)
         pkg = generate_viral_script(trend.title, trend.summary, style=style)
+        affiliate = match_affiliate_offer(trend.title, trend.summary)
+        if affiliate.get("footer"):
+            pkg.youtube_description = f"{pkg.youtube_description}{affiliate['footer']}"
+            pkg.blog_markdown = f"{pkg.blog_markdown}{affiliate['footer']}"
         slug = _slugify(trend.title)
         try:
             media = render_vertical_video(

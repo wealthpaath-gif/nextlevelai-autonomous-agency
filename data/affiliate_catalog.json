@@ -1,0 +1,34 @@
+{
+  "disclosure": "Note: Kuch links affiliate links ho sakte hain (zero extra cost to you).",
+  "programs": [
+    {
+      "id": "elevenlabs_creator",
+      "name": "ElevenLabs AI Voice",
+      "keywords": ["voice", "tts", "audio", "dubbing", "elevenlabs"],
+      "url": "https://try.elevenlabs.io/nextlevelai",
+      "commission": "22% recurring",
+      "cta_hinglish": "Realistic Hindi/Hinglish AI voice try karne ke liye link description/bio mein hai"
+    },
+    {
+      "id": "make_automation",
+      "name": "Make / Zapier Workflow Automation",
+      "keywords": ["automation", "workflow", "zapier", "make", "agent", "auto"],
+      "url": "https://www.make.com/en/register?pc=nextlevelai",
+      "commission": "20% recurring",
+      "cta_hinglish": "Apna pehla free automation workflow build karne ke liye link check karo"
+    },
+    {
+      "id": "coding_ai_ide",
+      "name": "AI Coding & SaaS Builder Tools",
+      "keywords": ["code", "coding", "claude", "cursor", "app", "website", "saas"],
+      "url": "https://nextlevelai.blogspot.com",
+      "commission": "Lead + Digital Product Funnel",
+      "cta_hinglish": "Free setup guide aur prompts humare Blog/Telegram/bio link par mil jayenge"
+    }
+  ],
+  "sponsor_rate_card_inr": {
+    "tier_starter_5k_20k": "₹2,500 - ₹7,500 per Reel/Short integration",
+    "tier_growth_20k_100k": "₹10,000 - ₹25,000 per Reel/Short integration",
+    "contact_email": "business.nextlevelai@gmail.com"
+  }
+}
