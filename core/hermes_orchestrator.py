@@ -52,7 +52,13 @@ def run_pipeline(topic: str = "", style: str = "fast", dry_run: bool = False) ->
                 topic=trend.title,
                 slug=f"{slug}_retry",
             )
-        dist_results = distribute_all(media.video_path, pkg, run_id=run_id, dry_run=dry_run)
+        dist_results = distribute_all(
+            media.video_path,
+            pkg,
+            run_id=run_id,
+            cover_path=media.cover_path,
+            dry_run=dry_run,
+        )
         backup_dir = backup_agency_state()
         cleaned = cleanup_temp_storage(keep_output_in_dry_run=dry_run)
 

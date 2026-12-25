@@ -44,6 +44,7 @@ def publish_youtube_channel(
     channel_key: str,
     refresh_token_env: str,
     video_path: Path,
+    cover_path: Path | None,
     pkg: ScriptPackage,
     run_id: str,
     dry_run: bool = False,
@@ -92,6 +93,12 @@ def publish_youtube_channel(
         media = MediaFileUpload(str(video_path), chunksize=-1, resumable=True, mimetype="video/mp4")
         resp = yt.videos().insert(part="snippet,status", body=body, media_body=media).execute()
         vid_id = resp.get("id", "")
+        if vid_id and cover_path and cover_path.exists():
+            try:
+                thumb = MediaFileUpload(str(cover_path), mimetype="image/jpeg")
+                yt.thumbnails().set(videoId=vid_id, media_body=thumb).execute()
+            except Exception:
+                pass
         record_publication(run_id, "youtube", channel_key, pkg.topic, vid_id, "PUBLISHED")
         return {"platform": "youtube", "channel": channel_key, "status": "PUBLISHED", "id": vid_id}
     except Exception as exc:
@@ -140,11 +147,17 @@ def publish_blogspot(pkg: ScriptPackage, run_id: str, dry_run: bool = False) -> 
     return {"platform": "blogspot", "status": "FAILED", "code": resp.status_code}
 
 
-def distribute_all(video_path: Path, pkg: ScriptPackage, run_id: str, dry_run: bool = False) -> list[dict[str, Any]]:
+def distribute_all(
+    video_path: Path,
+    pkg: ScriptPackage,
+    run_id: str,
+    cover_path: Path | None = None,
+    dry_run: bool = False,
+) -> list[dict[str, Any]]:
     """Distribute across YouTube (2 channels), Blogspot, and guard IG/FB until schedule ends."""
     results: list[dict[str, Any]] = []
-    results.append(publish_youtube_channel("yt_ch1", "YT_CH1_REFRESH_TOKEN", video_path, pkg, run_id, dry_run))
-    results.append(publish_youtube_channel("yt_ch2", "YT_CH2_REFRESH_TOKEN", video_path, pkg, run_id, dry_run))
+    results.append(publish_youtube_channel("yt_ch1", "YT_CH1_REFRESH_TOKEN", video_path, cover_path, pkg, run_id, dry_run))
+    results.append(publish_youtube_channel("yt_ch2", "YT_CH2_REFRESH_TOKEN", video_path, cover_path, pkg, run_id, dry_run))
     results.append(publish_blogspot(pkg, run_id, dry_run))
 
     locked, reason = is_ig_fb_schedule_locked()
