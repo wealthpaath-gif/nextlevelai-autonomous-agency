@@ -45,7 +45,7 @@ def trigger_github_workflow(topic: str = "", style: str = "fast") -> dict[str, A
 
 
 def handle_discord_command(content: str) -> str:
-    """Parse !generate, !status, !topic <topic>, !style <fast/deep> commands."""
+    """Parse !generate, !status, !topic <topic>, !style <fast/deep>, !affiliate <id> <url>."""
     cmd = content.strip()
     if cmd == "!status":
         return "Hermes Online | YouTube (2 CH) + Blogspot Active | IG/FB Locked until 2027-01-23."
@@ -61,4 +61,26 @@ def handle_discord_command(content: str) -> str:
         style = "deep" if style == "deep" else "fast"
         res = trigger_github_workflow(style=style)
         return f"Triggered pipeline with style '{style}': {res['status']}"
-    return "Commands: `!generate`, `!status`, `!topic <topic>`, `!style <fast|deep>`"
+    if cmd.startswith("!affiliate "):
+        parts = cmd.split(maxsplit=2)
+        if len(parts) == 3 and parts[2].startswith("http"):
+            return update_affiliate_link(parts[1], parts[2])
+        return "Usage: `!affiliate <program_id> <https://your-link>`"
+    return "Commands: `!generate`, `!status`, `!topic <topic>`, `!style <fast|deep>`, `!affiliate <id> <url>`"
+
+
+def update_affiliate_link(program_id: str, new_url: str) -> str:
+    """Update a real affiliate tracking URL in data/affiliate_catalog.json."""
+    import json
+    from core.config import DATA_DIR
+
+    cat_path = DATA_DIR / "affiliate_catalog.json"
+    if not cat_path.exists():
+        return "Affiliate catalog not found."
+    data = json.loads(cat_path.read_text(encoding="utf-8"))
+    for prog in data.get("programs", []):
+        if prog.get("id") == program_id:
+            prog["url"] = new_url.strip()
+            cat_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+            return f"Updated affiliate URL for `{program_id}`!"
+    return f"Program `{program_id}` not found in affiliate_catalog.json."

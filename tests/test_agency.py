@@ -73,4 +73,5 @@ def test_revenue_agent_affiliate_and_sponsor() -> None:
 
 def test_discord_command_parser() -> None:
     assert "Hermes Online" in handle_discord_command("!status")
+    assert "Usage:" in handle_discord_command("!affiliate bad")
     assert "Commands:" in handle_discord_command("unknown")
