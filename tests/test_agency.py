@@ -84,6 +84,9 @@ def test_daily_cadence_caps() -> None:
 
 
 def test_discord_command_parser() -> None:
+    from departments.discord_chat_bot import generate_conversational_reply
+
     assert "Hermes Online" in handle_discord_command("!status")
     assert "Usage:" in handle_discord_command("!affiliate bad")
     assert "Commands:" in handle_discord_command("unknown")
+    assert "Hermes Online" in generate_conversational_reply("!status", channel_name="general")
