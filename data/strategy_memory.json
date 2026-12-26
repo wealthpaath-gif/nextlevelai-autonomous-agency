@@ -34,6 +34,18 @@
       "error": "yt_ch2 upload failed: <HttpError 401 when requesting None returned \"Unauthorized\". Details: \"[{'message': 'Unauthorized', 'domain': 'youtube.header', 'reason': 'youtubeSignupRequired', 'location': 'Au",
       "fix": "Check YT OAuth token",
       "timestamp_ist": "2026-12-25T21:42:31.539765+05:30"
+    },
+    {
+      "department": "distributor",
+      "error": "yt_ch1 upload failed: <HttpError 401 when requesting None returned \"Unauthorized\". Details: \"[{'message': 'Unauthorized', 'domain': 'youtube.header', 'reason': 'youtubeSignupRequired', 'location': 'Au",
+      "fix": "Check YT OAuth token",
+      "timestamp_ist": "2026-12-26T09:44:09.199948+05:30"
+    },
+    {
+      "department": "distributor",
+      "error": "yt_ch2 upload failed: <HttpError 401 when requesting None returned \"Unauthorized\". Details: \"[{'message': 'Unauthorized', 'domain': 'youtube.header', 'reason': 'youtubeSignupRequired', 'location': 'Au",
+      "fix": "Check YT OAuth token",
+      "timestamp_ist": "2026-12-26T09:44:16.971713+05:30"
     }
   ],
   "platform_notes": {
