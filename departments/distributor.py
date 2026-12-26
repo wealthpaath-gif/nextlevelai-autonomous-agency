@@ -16,10 +16,28 @@ from core.memory_db import count_today_uploads, record_publication
 from departments.viral_agency import ScriptPackage
 
 
-def _anti_ban_jitter(dry_run: bool) -> None:
+def _anti_ban_jitter(dry_run: bool, min_s: float = 4.0, max_s: float = 11.0) -> None:
     """Human-like delay between platform calls to avoid burst automation flags."""
     if not dry_run:
-        time.sleep(random.uniform(3.0, 7.5))
+        time.sleep(random.uniform(min_s, max_s))
+
+
+def _is_circuit_open(platform: str) -> bool:
+    """Anti-ban circuit breaker: halt uploads for today if platform returned 429/403/ban warning."""
+    from core.config import ist_now
+    from core.memory_db import get_conn, init_db
+
+    init_db()
+    today_prefix = ist_now().date().isoformat()
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT COUNT(*) AS cnt FROM publications
+            WHERE platform = ? AND status = 'CIRCUIT_OPEN' AND published_at_ist LIKE ?
+            """,
+            (platform, f"{today_prefix}%"),
+        ).fetchone()
+    return bool(row and int(row["cnt"]) > 0)
 
 
 def _refresh_google_token(client_id: str, client_secret: str, refresh_token: str) -> str | None:
@@ -53,6 +71,8 @@ def publish_youtube_channel(
     """Upload 1 Short or 1 Long-Form video/day per YouTube channel (anti-ban cap)."""
     cfg = AgencyConfig()
     yt_bucket = "youtube_long" if video_format == "long" else "youtube_short"
+    if _is_circuit_open(yt_bucket):
+        return {"platform": yt_bucket, "channel": channel_key, "status": "SKIPPED_CIRCUIT_OPEN"}
     daily_cap = cfg.max_daily_yt_long_per_ch if video_format == "long" else cfg.max_daily_yt_shorts_per_ch
     if count_today_uploads(yt_bucket, channel_key) >= daily_cap:
         return {"platform": yt_bucket, "channel": channel_key, "status": "SKIPPED_DAILY_CAP"}
@@ -107,7 +127,8 @@ def publish_youtube_channel(
     except Exception as exc:
         err_str = str(exc)
         log_mistake_and_adapt("distributor", f"{channel_key} upload failed: {err_str}", "Check YT OAuth token")
-        record_publication(run_id, yt_bucket, channel_key, pkg.topic, "", "FAILED")
+        status_flag = "CIRCUIT_OPEN" if any(k in err_str.lower() for k in ("quota", "rate", "429", "spam", "suspended")) else "FAILED"
+        record_publication(run_id, yt_bucket, channel_key, pkg.topic, "", status_flag)
         if any(tok in err_str.lower() for tok in ("invalid_grant", "token", "401", "403", "expired")):
             from departments.discord_bot import send_discord_alert
 
@@ -116,11 +137,28 @@ def publish_youtube_channel(
                 f"OAuth token expired or rejected (`{err_str[:180]}`). Re-authorize or Publish App on Google Cloud Console.",
                 color=0xFF2A4B,
             )
-        return {"platform": yt_bucket, "channel": channel_key, "status": "FAILED", "error": err_str}
+        return {"platform": yt_bucket, "channel": channel_key, "status": status_flag, "error": err_str}
+
+
+def _discover_blogspot_id(access_token: str) -> str:
+    """Auto-discover the primary Blogspot Blog ID if BLOGSPOT_BLOG_ID is unset."""
+    try:
+        r = requests.get(
+            "https://www.googleapis.com/blogger/v3/users/self/blogs",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=15,
+        )
+        if r.status_code == 200:
+            items = r.json().get("items", [])
+            if items:
+                return str(items[0].get("id", ""))
+    except Exception:
+        pass
+    return ""
 
 
 def publish_blogspot(pkg: ScriptPackage, run_id: str, dry_run: bool = False) -> dict[str, Any]:
-    """Publish SEO companion post to Blogspot via Blogger API v3."""
+    """Publish official styled Hinglish SEO article to Blogspot via Blogger API v3."""
     cfg = AgencyConfig()
     if count_today_uploads("blogspot", "main_blog") >= cfg.max_daily_blog_posts:
         return {"platform": "blogspot", "status": "SKIPPED_DAILY_CAP"}
@@ -130,7 +168,7 @@ def publish_blogspot(pkg: ScriptPackage, run_id: str, dry_run: bool = False) -> 
     client_id = os.getenv("YT_GOOGLE_CLIENT_ID", "").strip()
     client_secret = os.getenv("YT_GOOGLE_CLIENT_SECRET", "").strip()
 
-    if dry_run or not (blog_id and refresh_token and client_id and client_secret):
+    if dry_run or not (refresh_token and client_id and client_secret):
         status = "DRY_RUN" if dry_run else "SKIPPED_NO_BLOG_CONFIG"
         record_publication(run_id, "blogspot", "main_blog", pkg.topic, "pending", status)
         return {"platform": "blogspot", "status": status}
@@ -140,7 +178,23 @@ def publish_blogspot(pkg: ScriptPackage, run_id: str, dry_run: bool = False) -> 
     if not access_token:
         return {"platform": "blogspot", "status": "FAILED_TOKEN"}
 
-    html_content = "<p>" + pkg.blog_markdown.replace("\n\n", "</p><p>").replace("\n", "<br/>") + "</p>"
+    if not blog_id:
+        blog_id = _discover_blogspot_id(access_token)
+    if not blog_id:
+        record_publication(run_id, "blogspot", "main_blog", pkg.topic, "no_blog", "SKIPPED_NO_BLOG_FOUND")
+        return {"platform": "blogspot", "status": "SKIPPED_NO_BLOG_FOUND"}
+
+    body_html = pkg.blog_markdown.replace("\n\n", "</p><p>").replace("\n", "<br/>")
+    html_content = (
+        f"<div style='font-family:system-ui,-apple-system,sans-serif;line-height:1.7;max-width:760px;margin:auto;'>"
+        f"<div style='background:#0f172a;color:#e2e8f0;padding:18px 22px;border-radius:12px;border-left:5px solid #00f0ff;margin-bottom:20px;'>"
+        f"<strong style='color:#00f0ff;'>NextLevel AI • Official India Tech Guide</strong><br/>{pkg.hook}"
+        f"</div>"
+        f"<p>{body_html}</p>"
+        f"<hr style='margin:24px 0;border:0;border-top:1px solid #e2e8f0;'/>"
+        f"<p style='font-size:13px;color:#64748b;'>Published by NextLevel AI (business.nextlevelai@gmail.com)</p>"
+        f"</div>"
+    )
     resp = requests.post(
         f"https://www.googleapis.com/blogger/v3/blogs/{blog_id}/posts/",
         headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},

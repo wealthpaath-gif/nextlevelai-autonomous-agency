@@ -135,7 +135,7 @@ Return ONLY valid JSON with keys:
 - "caption_lines": array of 6-8 short punchy on-screen visual beat lines (Hinglish)
 - "youtube_title": <=70 char high-CTR Hinglish/India title
 - "youtube_description": 3-line India-based Hinglish SEO summary + CTA
-- "blog_markdown": 250-word structured India-based Hinglish step-by-step guide for Blogspot
+- "blog_markdown": 450-word official India-based Hinglish tech article with sections (1. Kyun Zaruri Hai, 2. Step-by-Step Setup Guide, 3. Pro Tips & Time Saved, 4. Quick FAQ) for Blogspot
 - "hashtags": exact 5 relevant India/AI hashtags
 """
 
