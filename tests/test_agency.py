@@ -74,6 +74,15 @@ def test_revenue_agent_affiliate_and_sponsor() -> None:
     assert legit["status"] == "DRAFT_READY"
 
 
+def test_daily_cadence_caps() -> None:
+    from core.config import AgencyConfig
+
+    cfg = AgencyConfig()
+    assert cfg.max_daily_yt_shorts_per_ch == 1
+    assert cfg.max_daily_yt_long_per_ch == 1
+    assert cfg.max_daily_ig_fb_posts == 1
+
+
 def test_discord_command_parser() -> None:
     assert "Hermes Online" in handle_discord_command("!status")
     assert "Usage:" in handle_discord_command("!affiliate bad")

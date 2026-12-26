@@ -47,12 +47,15 @@ def publish_youtube_channel(
     cover_path: Path | None,
     pkg: ScriptPackage,
     run_id: str,
+    video_format: str = "short",
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Upload Short to a YouTube channel within anti-ban daily limits."""
+    """Upload 1 Short or 1 Long-Form video/day per YouTube channel (anti-ban cap)."""
     cfg = AgencyConfig()
-    if count_today_uploads("youtube", channel_key) >= cfg.max_daily_yt_per_ch:
-        return {"platform": "youtube", "channel": channel_key, "status": "SKIPPED_DAILY_CAP"}
+    yt_bucket = "youtube_long" if video_format == "long" else "youtube_short"
+    daily_cap = cfg.max_daily_yt_long_per_ch if video_format == "long" else cfg.max_daily_yt_shorts_per_ch
+    if count_today_uploads(yt_bucket, channel_key) >= daily_cap:
+        return {"platform": yt_bucket, "channel": channel_key, "status": "SKIPPED_DAILY_CAP"}
 
     refresh_token = os.getenv(refresh_token_env, "").strip()
     client_id = os.getenv("YT_GOOGLE_CLIENT_ID", "").strip()
@@ -60,8 +63,8 @@ def publish_youtube_channel(
 
     if dry_run or not (refresh_token and client_id and client_secret):
         status = "DRY_RUN" if dry_run else "SKIPPED_NO_OAUTH"
-        record_publication(run_id, "youtube", channel_key, pkg.topic, "pending", status)
-        return {"platform": "youtube", "channel": channel_key, "status": status}
+        record_publication(run_id, yt_bucket, channel_key, pkg.topic, "pending", status)
+        return {"platform": yt_bucket, "channel": channel_key, "status": status}
 
     _anti_ban_jitter(dry_run)
     try:
@@ -99,12 +102,12 @@ def publish_youtube_channel(
                 yt.thumbnails().set(videoId=vid_id, media_body=thumb).execute()
             except Exception:
                 pass
-        record_publication(run_id, "youtube", channel_key, pkg.topic, vid_id, "PUBLISHED")
-        return {"platform": "youtube", "channel": channel_key, "status": "PUBLISHED", "id": vid_id}
+        record_publication(run_id, yt_bucket, channel_key, pkg.topic, vid_id, "PUBLISHED")
+        return {"platform": yt_bucket, "channel": channel_key, "status": "PUBLISHED", "id": vid_id}
     except Exception as exc:
         err_str = str(exc)
         log_mistake_and_adapt("distributor", f"{channel_key} upload failed: {err_str}", "Check YT OAuth token")
-        record_publication(run_id, "youtube", channel_key, pkg.topic, "", "FAILED")
+        record_publication(run_id, yt_bucket, channel_key, pkg.topic, "", "FAILED")
         if any(tok in err_str.lower() for tok in ("invalid_grant", "token", "401", "403", "expired")):
             from departments.discord_bot import send_discord_alert
 
@@ -113,7 +116,7 @@ def publish_youtube_channel(
                 f"OAuth token expired or rejected (`{err_str[:180]}`). Re-authorize or Publish App on Google Cloud Console.",
                 color=0xFF2A4B,
             )
-        return {"platform": "youtube", "channel": channel_key, "status": "FAILED", "error": err_str}
+        return {"platform": yt_bucket, "channel": channel_key, "status": "FAILED", "error": err_str}
 
 
 def publish_blogspot(pkg: ScriptPackage, run_id: str, dry_run: bool = False) -> dict[str, Any]:
@@ -161,19 +164,25 @@ def distribute_all(
     pkg: ScriptPackage,
     run_id: str,
     cover_path: Path | None = None,
+    video_format: str = "short",
     dry_run: bool = False,
 ) -> list[dict[str, Any]]:
-    """Distribute across YouTube (2 channels), Blogspot, and guard IG/FB until schedule ends."""
+    """Distribute 1 Short + 1 Long/day per YT channel, Blogspot, & 1 Reel/day (2 after algo trained)."""
+    cfg = AgencyConfig()
     results: list[dict[str, Any]] = []
-    results.append(publish_youtube_channel("yt_ch1", "YT_CH1_REFRESH_TOKEN", video_path, cover_path, pkg, run_id, dry_run))
-    results.append(publish_youtube_channel("yt_ch2", "YT_CH2_REFRESH_TOKEN", video_path, cover_path, pkg, run_id, dry_run))
+    results.append(publish_youtube_channel("yt_ch1", "YT_CH1_REFRESH_TOKEN", video_path, cover_path, pkg, run_id, video_format, dry_run))
+    results.append(publish_youtube_channel("yt_ch2", "YT_CH2_REFRESH_TOKEN", video_path, cover_path, pkg, run_id, video_format, dry_run))
     results.append(publish_blogspot(pkg, run_id, dry_run))
 
     locked, reason = is_ig_fb_schedule_locked()
     if locked:
         record_publication(run_id, "instagram_facebook", "@nextlevelai.dipe", pkg.topic, "locked", "LOCKED_SCHEDULE")
         results.append({"platform": "instagram_facebook", "status": "LOCKED_SCHEDULE", "reason": reason})
+    elif video_format == "long":
+        results.append({"platform": "instagram_facebook", "status": "SKIPPED_LONG_FORMAT_YT_ONLY"})
+    elif count_today_uploads("instagram_facebook", "@nextlevelai.dipe") >= cfg.max_daily_ig_fb_posts:
+        results.append({"platform": "instagram_facebook", "status": "SKIPPED_DAILY_CAP"})
     else:
-        results.append({"platform": "instagram_facebook", "status": "READY_FOR_GRAPH_API"})
+        results.append({"platform": "instagram_facebook", "status": "READY_FOR_GRAPH_API", "daily_cap": cfg.max_daily_ig_fb_posts})
 
     return results

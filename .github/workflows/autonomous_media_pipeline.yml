@@ -2,14 +2,10 @@ name: NextLevel AI Autonomous Media Pipeline (IST Peak Slots)
 
 on:
   schedule:
-    # 9:00 AM IST (03:30 UTC)
+    # 9:00 AM IST (03:30 UTC) — Daily Long-Form (16:9) on every YT channel
     - cron: '30 3 * * *'
-    # 1:00 PM IST (07:30 UTC)
-    - cron: '30 7 * * *'
-    # 6:30 PM IST (13:00 UTC)
+    # 6:30 PM IST (13:00 UTC) — Daily Short (YT) + Reel (IG/FB when unlocked)
     - cron: '0 13 * * *'
-    # 9:00 PM IST (15:30 UTC)
-    - cron: '30 15 * * *'
   workflow_dispatch:
     inputs:
       topic:
@@ -20,6 +16,10 @@ on:
         description: 'Pacing style (fast or deep)'
         required: false
         default: 'fast'
+      format:
+        description: 'Video format (short or long)'
+        required: false
+        default: 'short'
 
 permissions:
   contents: write
@@ -81,8 +81,13 @@ jobs:
           INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           AUTO_CLEAN_TEMP_MEDIA: 'true'
+          ALGO_TRAINED: ${{ vars.ALGO_TRAINED || 'false' }}
         run: |
-          python -m core.hermes_orchestrator --topic "${{ github.event.inputs.topic }}" --style "${{ github.event.inputs.style || 'fast' }}"
+          FMT="${{ github.event.inputs.format }}"
+          if [ -z "$FMT" ]; then
+            if [ "${{ github.event.schedule }}" = "30 3 * * *" ]; then FMT="long"; else FMT="short"; fi
+          fi
+          python -m core.hermes_orchestrator --topic "${{ github.event.inputs.topic }}" --style "${{ github.event.inputs.style || 'fast' }}" --format "$FMT"
 
       - name: Commit History DB, Strategy Memory & Backups
         run: |

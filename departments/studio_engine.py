@@ -150,9 +150,12 @@ def _build_sfx_bed(duration_sec: float, out_wav: Path) -> None:
         wf.writeframes(pcm.tobytes())
 
 
-def _render_scene_cards(caption_lines: list[str], topic: str, slug: str) -> list[Path]:
-    """Create crisp 1080x1920 2D editorial cards for dynamic 2-second visual cuts."""
+def _render_scene_cards(
+    caption_lines: list[str], topic: str, slug: str, video_format: str = "short"
+) -> list[Path]:
+    """Create crisp 2D editorial cards (1080x1920 vertical or 1920x1080 long-form)."""
     cards: list[Path] = []
+    width, height = (1920, 1080) if video_format == "long" else (1080, 1920)
     lines = caption_lines or [topic[:40], "FREE AI WORKFLOW ⚡", "NEXTLEVEL AI 🚀"]
     palettes = [
         ("#080B12", "#00F0FF", "#FFFFFF"),
@@ -162,13 +165,14 @@ def _render_scene_cards(caption_lines: list[str], topic: str, slug: str) -> list
     font_big = ImageFont.load_default()
     for idx, line in enumerate(lines):
         bg, accent, fg = palettes[idx % len(palettes)]
-        img = Image.new("RGB", (1080, 1920), bg)
+        img = Image.new("RGB", (width, height), bg)
         draw = ImageDraw.Draw(img)
-        for y in range(0, 1920, 96):
-            draw.line([(0, y), (1080, y)], fill="#161E2E", width=1)
-        draw.rounded_rectangle([90, 620, 990, 1280], radius=36, fill="#111827", outline=accent, width=6)
-        draw.text((150, 700), f"NEXTLEVEL AI  •  BEAT {idx + 1}", fill=accent, font=font_big)
-        draw.text((150, 880), line[:36], fill=fg, font=font_big)
+        for y in range(0, height, 96):
+            draw.line([(0, y), (width, y)], fill="#161E2E", width=1)
+        box = [140, 160, 1780, 920] if video_format == "long" else [90, 620, 990, 1280]
+        draw.rounded_rectangle(box, radius=36, fill="#111827", outline=accent, width=6)
+        draw.text((box[0] + 60, box[1] + 80), f"NEXTLEVEL AI  •  BEAT {idx + 1}", fill=accent, font=font_big)
+        draw.text((box[0] + 60, box[1] + 240), line[:52], fill=fg, font=font_big)
         card_path = TEMP_DIR / f"{slug}_card_{idx:02d}.png"
         img.save(card_path)
         cards.append(card_path)
@@ -181,8 +185,9 @@ def render_vertical_video(
     topic: str,
     slug: str,
     fps: int = 60,
+    video_format: str = "short",
 ) -> RenderedMedia:
-    """Assemble voiceover, SFX bed, and 1080x1920 60fps 2D motion video via FFmpeg."""
+    """Assemble voiceover, SFX bed, and 2D motion video (short 9:16 or long 16:9) via FFmpeg."""
     ffmpeg = _find_ffmpeg()
     voice_path, tts_engine = generate_voiceover(script_text, slug)
     duration_sec = max(len(script_text.split()) / 2.6, 12.0)
@@ -211,7 +216,8 @@ def render_vertical_video(
     )
     final_audio = mixed_wav if mixed_wav.exists() else voice_path
 
-    cards = _render_scene_cards(caption_lines, topic, slug)
+    width, height = (1920, 1080) if video_format == "long" else (1080, 1920)
+    cards = _render_scene_cards(caption_lines, topic, slug, video_format=video_format)
     list_file = TEMP_DIR / f"{slug}_cards.txt"
     per_card = max(duration_sec / len(cards), 1.8)
     list_lines: list[str] = []
@@ -235,7 +241,7 @@ def render_vertical_video(
             "-i",
             str(final_audio),
             "-vf",
-            f"fps={fps},scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2",
+            f"fps={fps},scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2",
             "-c:v",
             "libx264",
             "-preset",
@@ -257,13 +263,14 @@ def render_vertical_video(
     (TEMP_DIR / f"{slug}_captions.json").write_text(json.dumps(captions, indent=2), encoding="utf-8")
 
     cover_path = OUTPUT_DIR / f"{slug}_cover.jpg"
-    cover_img = Image.new("RGB", (1080, 1920), "#07090F")
+    cover_img = Image.new("RGB", (width, height), "#07090F")
     cdraw = ImageDraw.Draw(cover_img)
-    cdraw.rounded_rectangle([90, 320, 990, 1600], radius=48, fill="#0F172A", outline="#00F0FF", width=8)
-    cdraw.rounded_rectangle([140, 380, 520, 460], radius=20, fill="#FF2A4B")
-    cdraw.text((170, 405), "NEXTLEVEL AI  •  VIRAL", fill="#FFFFFF", font=ImageFont.load_default())
-    cdraw.text((140, 640), (caption_lines[0] if caption_lines else topic)[:32], fill="#FFE600", font=ImageFont.load_default())
-    cdraw.text((140, 820), topic[:38], fill="#FFFFFF", font=ImageFont.load_default())
+    cbox = [140, 140, 1780, 940] if video_format == "long" else [90, 320, 990, 1600]
+    cdraw.rounded_rectangle(cbox, radius=48, fill="#0F172A", outline="#00F0FF", width=8)
+    cdraw.rounded_rectangle([cbox[0] + 50, cbox[1] + 60, cbox[0] + 430, cbox[1] + 140], radius=20, fill="#FF2A4B")
+    cdraw.text((cbox[0] + 80, cbox[1] + 85), "NEXTLEVEL AI  •  VIRAL", fill="#FFFFFF", font=ImageFont.load_default())
+    cdraw.text((cbox[0] + 50, cbox[1] + 280), (caption_lines[0] if caption_lines else topic)[:36], fill="#FFE600", font=ImageFont.load_default())
+    cdraw.text((cbox[0] + 50, cbox[1] + 440), topic[:44], fill="#FFFFFF", font=ImageFont.load_default())
     cover_img.save(cover_path, quality=92)
 
     return RenderedMedia(

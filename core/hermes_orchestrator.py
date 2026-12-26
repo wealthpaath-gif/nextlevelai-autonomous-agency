@@ -25,7 +25,12 @@ def _slugify(text: str) -> str:
     return (cleaned[:36] or "nextlevel_ai_reel") + "_" + ist_now().strftime("%Y%m%d_%H%M")
 
 
-def run_pipeline(topic: str = "", style: str = "fast", dry_run: bool = False) -> dict:
+def run_pipeline(
+    topic: str = "",
+    style: str = "fast",
+    video_format: str = "short",
+    dry_run: bool = False,
+) -> dict:
     """Execute the full autonomous agency pipeline for NextLevel AI."""
     assert_business_isolation()
     init_db()
@@ -33,7 +38,7 @@ def run_pipeline(topic: str = "", style: str = "fast", dry_run: bool = False) ->
 
     try:
         trend = fetch_fresh_trend(manual_topic=topic or None, capture_proof=not dry_run)
-        pkg = generate_viral_script(trend.title, trend.summary, style=style)
+        pkg = generate_viral_script(trend.title, trend.summary, style="deep" if video_format == "long" else style)
         affiliate = match_affiliate_offer(trend.title, trend.summary)
         if affiliate.get("footer"):
             pkg.youtube_description = f"{pkg.youtube_description}{affiliate['footer']}"
@@ -45,6 +50,7 @@ def run_pipeline(topic: str = "", style: str = "fast", dry_run: bool = False) ->
                 caption_lines=pkg.caption_lines,
                 topic=trend.title,
                 slug=slug,
+                video_format=video_format,
             )
         except Exception as render_exc:
             log_mistake_and_adapt(
@@ -58,12 +64,14 @@ def run_pipeline(topic: str = "", style: str = "fast", dry_run: bool = False) ->
                 caption_lines=pkg.caption_lines,
                 topic=trend.title,
                 slug=f"{slug}_retry",
+                video_format=video_format,
             )
         dist_results = distribute_all(
             media.video_path,
             pkg,
             run_id=run_id,
             cover_path=media.cover_path,
+            video_format=video_format,
             dry_run=dry_run,
         )
         backup_dir = backup_agency_state()
@@ -110,10 +118,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Hermes Autonomous Media Agency Orchestrator")
     parser.add_argument("--topic", default="", help="Optional manual topic override")
     parser.add_argument("--style", default="fast", choices=["fast", "deep"], help="Pacing style")
+    parser.add_argument("--format", dest="video_format", default="short", choices=["short", "long"], help="short (9:16) or long (16:9)")
     parser.add_argument("--dry-run", action="store_true", help="Render locally without external uploads")
     args = parser.parse_args()
 
-    result = run_pipeline(topic=args.topic, style=args.style, dry_run=args.dry_run)
+    result = run_pipeline(topic=args.topic, style=args.style, video_format=args.video_format, dry_run=args.dry_run)
     print(result)
 
 
