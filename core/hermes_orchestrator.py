@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import re
 
+from datetime import date
+
 from core.auto_learn import log_mistake_and_adapt
-from core.config import assert_business_isolation, ist_now
+from core.config import AgencyConfig, assert_business_isolation, ist_now
 from core.memory_db import init_db
 from departments.discord_bot import send_discord_alert
 from departments.distributor import distribute_all
@@ -67,8 +69,11 @@ def run_pipeline(topic: str = "", style: str = "fast", dry_run: bool = False) ->
         backup_dir = backup_agency_state()
         cleaned = cleanup_temp_storage(keep_output_in_dry_run=dry_run)
 
+        cfg = AgencyConfig()
+        days_left = max((date.fromisoformat(cfg.target_deadline) - ist_now().date()).days, 0)
         summary = (
             f"Run: `{run_id}` | Style: `{style}` | TTS: `{media.tts_engine}`\n"
+            f"Target: **1M/platform by {cfg.target_deadline}** (`{days_left}d` left)\n"
             f"Topic: **{trend.title}** (Virality: `{pkg.virality_score}/10`)\n"
             f"Video: `{media.video_path.name}` ({media.duration_sec}s)\n"
             f"Distribution: `{dist_results}`\n"

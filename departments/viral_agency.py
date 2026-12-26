@@ -122,6 +122,7 @@ def generate_viral_script(topic: str, summary: str, style: str = "fast") -> Scri
 
     prompt = f"""
 You are the Executive Viral Storyteller for NextLevel AI (strictly India-based Hinglish audience — NEVER pure English like WealthPaath).
+North Star Target: 1,000,000 followers/subscribers per platform by 2027-03-01 — optimize for MASS Indian shareability, rewatch loop, and comments.
 Topic: {topic}
 Context: {summary}
 Style: {style} (fast=35s punchy, deep=50s detailed)

@@ -55,6 +55,8 @@ def test_nextlevelai_is_india_hinglish_only() -> None:
     cfg = AgencyConfig()
     assert cfg.audience_region == "India"
     assert cfg.language_style == "Hinglish"
+    assert cfg.target_followers_per_platform == 1_000_000
+    assert cfg.target_deadline == "2027-03-01"
 
 
 def test_revenue_agent_affiliate_and_sponsor() -> None:

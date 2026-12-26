@@ -83,10 +83,12 @@ class AgencyConfig:
     brand_name: str = os.getenv("BRAND_NAME", "NextLevel AI")
     audience_region: str = "India"
     language_style: str = "Hinglish"
+    target_followers_per_platform: int = 1_000_000
+    target_deadline: str = "2027-03-01"
     ig_handle: str = os.getenv("IG_HANDLE", "@nextlevelai.dipe")
     fb_page_name: str = os.getenv("FB_PAGE_NAME", "Nextlevelai.dipe")
     gmail_user: str = os.getenv("GMAIL_USER", "business.nextlevelai@gmail.com")
-    min_virality_score: float = float(os.getenv("MIN_VIRALITY_SCORE", "8.8"))
+    min_virality_score: float = float(os.getenv("MIN_VIRALITY_SCORE", "9.0"))
     max_daily_yt_per_ch: int = int(os.getenv("MAX_DAILY_YT_UPLOADS_PER_CH", "2"))
     max_daily_blog_posts: int = int(os.getenv("MAX_DAILY_BLOG_POSTS", "2"))
     max_daily_ig_fb_posts: int = int(os.getenv("MAX_DAILY_IG_FB_POSTS", "1"))
