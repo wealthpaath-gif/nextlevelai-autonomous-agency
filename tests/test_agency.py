@@ -101,6 +101,20 @@ def test_training_gate_blocks_until_trained(tmp_path: Path, monkeypatch: pytest.
     assert count2 == 3
 
 
+def test_niche_learner_updates_strategy(monkeypatch: pytest.MonkeyPatch) -> None:
+    from departments import niche_learner
+
+    monkeypatch.setattr(
+        niche_learner,
+        "fetch_top_niche_videos",
+        lambda max_per_query=4: [
+            {"video_id": "abc123", "title": "Free AI Tool Saves 5 Hours Daily!", "channel": "Tech", "view_count": 120000, "duration_sec": 55}
+        ],
+    )
+    res = niche_learner.learn_from_top_performers()
+    assert res["studied"] == 1
+
+
 def test_discord_command_parser() -> None:
     from departments.discord_chat_bot import generate_conversational_reply
 

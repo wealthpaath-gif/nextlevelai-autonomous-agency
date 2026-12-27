@@ -13,6 +13,7 @@ from core.memory_db import init_db, load_strategy, save_strategy
 from departments.discord_bot import send_discord_alert
 from departments.distributor import distribute_all
 from departments.email_guardian import send_agency_email
+from departments.niche_learner import learn_from_top_performers
 from departments.revenue_agent import find_placeholder_affiliates, match_affiliate_offer
 from departments.security_backup import backup_agency_state, cleanup_temp_storage
 from departments.studio_engine import render_vertical_video
@@ -66,6 +67,7 @@ def run_pipeline(
     run_id = ist_now().strftime("run_%Y%m%d_%H%M%S")
 
     try:
+        study_stats = learn_from_top_performers() if practice else {"studied": 0, "patterns_added": 0}
         trend = fetch_fresh_trend(manual_topic=topic or None, capture_proof=not (dry_run or practice))
         pkg = generate_viral_script(trend.title, trend.summary, style="deep" if video_format == "long" else style)
         affiliate = match_affiliate_offer(trend.title, trend.summary)
@@ -102,6 +104,7 @@ def run_pipeline(
             cleaned = cleanup_temp_storage(keep_output_in_dry_run=False)
             summary = (
                 f"Practice Cycle #{cycle} Complete (No Upload)\n"
+                f"Niche Study: `{study_stats['studied']}` top videos analyzed (`+{study_stats['patterns_added']}` patterns)\n"
                 f"Topic: **{trend.title}** | Virality: `{pkg.virality_score}/10`\n"
                 f"Critic: {pkg.critic_notes} | Temp purged: `{cleaned}` | Backup: `{backup_dir}`"
             )
