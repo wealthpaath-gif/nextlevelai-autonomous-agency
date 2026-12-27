@@ -89,6 +89,7 @@ class AgencyConfig:
     fb_page_name: str = os.getenv("FB_PAGE_NAME", "Nextlevelai.dipe")
     gmail_user: str = os.getenv("GMAIL_USER", "business.nextlevelai@gmail.com")
     min_virality_score: float = float(os.getenv("MIN_VIRALITY_SCORE", "9.0"))
+    min_practice_runs: int = int(os.getenv("MIN_PRACTICE_RUNS", "3"))
     algo_trained: bool = os.getenv("ALGO_TRAINED", "false").lower() == "true"
     max_daily_yt_shorts_per_ch: int = int(os.getenv("MAX_DAILY_YT_SHORTS_PER_CH", "1"))
     max_daily_yt_long_per_ch: int = int(os.getenv("MAX_DAILY_YT_LONG_PER_CH", "1"))

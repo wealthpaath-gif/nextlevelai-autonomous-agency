@@ -2,10 +2,12 @@ name: NextLevel AI Autonomous Media Pipeline (IST Peak Slots)
 
 on:
   schedule:
-    # 9:00 AM IST (03:30 UTC) — Daily Long-Form (16:9) on every YT channel
-    - cron: '30 3 * * *'
-    # 6:30 PM IST (13:00 UTC) — Daily Short (YT) + Reel (IG/FB when unlocked)
-    - cron: '0 13 * * *'
+    # Daytime Self-Training & Practice Cycles (No Upload): 11:00 AM, 2:00 PM, 5:00 PM IST
+    - cron: '30 5 * * *'
+    - cron: '30 8 * * *'
+    - cron: '30 11 * * *'
+    # Evening Long-Form Publish Window (7:00 PM - 8:00 PM IST = 13:30 UTC) — only publishes if trained!
+    - cron: '30 13 * * *'
   workflow_dispatch:
     inputs:
       topic:
@@ -15,11 +17,15 @@ on:
       style:
         description: 'Pacing style (fast or deep)'
         required: false
-        default: 'fast'
+        default: 'deep'
       format:
         description: 'Video format (short or long)'
         required: false
-        default: 'short'
+        default: 'long'
+      practice:
+        description: 'Practice/training only (true/false)'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -86,11 +92,13 @@ jobs:
           AUTO_CLEAN_TEMP_MEDIA: 'true'
           ALGO_TRAINED: ${{ vars.ALGO_TRAINED || 'false' }}
         run: |
-          FMT="${{ github.event.inputs.format }}"
-          if [ -z "$FMT" ]; then
-            if [ "${{ github.event.schedule }}" = "30 3 * * *" ]; then FMT="long"; else FMT="short"; fi
+          FMT="${{ github.event.inputs.format || 'long' }}"
+          STYLE="${{ github.event.inputs.style || 'deep' }}"
+          PRACTICE_FLAG=""
+          if [ "${{ github.event.inputs.practice }}" = "true" ] || [ "${{ github.event.schedule }}" = "30 5 * * *" ] || [ "${{ github.event.schedule }}" = "30 8 * * *" ] || [ "${{ github.event.schedule }}" = "30 11 * * *" ]; then
+            PRACTICE_FLAG="--practice"
           fi
-          python -m core.hermes_orchestrator --topic "${{ github.event.inputs.topic }}" --style "${{ github.event.inputs.style || 'fast' }}" --format "$FMT"
+          python -m core.hermes_orchestrator --topic "${{ github.event.inputs.topic }}" --style "$STYLE" --format "$FMT" $PRACTICE_FLAG
 
       - name: Commit History DB, Strategy Memory & Backups
         run: |

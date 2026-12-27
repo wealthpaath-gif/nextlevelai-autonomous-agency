@@ -83,6 +83,24 @@ def test_daily_cadence_caps() -> None:
     assert cfg.max_daily_ig_fb_posts == 1
 
 
+def test_training_gate_blocks_until_trained(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+    from core import hermes_orchestrator, memory_db
+
+    strat_file = tmp_path / "strategy.json"
+    strat_file.write_text(json.dumps({"practice_runs_count": 1}), encoding="utf-8")
+    monkeypatch.setattr(hermes_orchestrator, "load_strategy", lambda: json.loads(strat_file.read_text()))
+
+    ready_low, count = hermes_orchestrator.is_trained_for_publish(9.5)
+    assert ready_low is False
+    assert count == 1
+
+    strat_file.write_text(json.dumps({"practice_runs_count": 3}), encoding="utf-8")
+    ready_ok, count2 = hermes_orchestrator.is_trained_for_publish(9.2)
+    assert ready_ok is True
+    assert count2 == 3
+
+
 def test_discord_command_parser() -> None:
     from departments.discord_chat_bot import generate_conversational_reply
 
