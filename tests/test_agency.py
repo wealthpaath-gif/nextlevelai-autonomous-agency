@@ -113,6 +113,10 @@ def test_niche_learner_updates_strategy(monkeypatch: pytest.MonkeyPatch) -> None
     )
     res = niche_learner.learn_from_top_performers()
     assert res["studied"] == 1
+    from core.memory_db import load_strategy
+    strat = load_strategy()
+    assert "learned_blog_patterns" in strat
+    assert "learned_reels_patterns" in strat
 
 
 def test_discord_command_parser() -> None:

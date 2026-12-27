@@ -119,7 +119,9 @@ def generate_viral_script(topic: str, summary: str, style: str = "fast") -> Scri
     min_score = AgencyConfig().min_virality_score
     avoid_list = "; ".join(strategy.get("avoid_patterns", [])[:5])
     winning_hooks = "; ".join(strategy.get("winning_hooks", [])[:3])
-    competitor_styles = "; ".join(strategy.get("learned_competitor_patterns", [])[:4])
+    competitor_styles = "; ".join(strategy.get("learned_competitor_patterns", [])[:3])
+    blog_styles = "; ".join(strategy.get("learned_blog_patterns", [])[:2])
+    reels_styles = "; ".join(strategy.get("learned_reels_patterns", [])[:2])
 
     prompt = f"""
 You are the Executive Viral Storyteller for NextLevel AI (strictly India-based Hinglish audience — NEVER pure English like WealthPaath).
@@ -128,7 +130,8 @@ Topic: {topic}
 Context: {summary}
 Style: {style} (fast=35s punchy Short/Reel with 75-115 words, deep=90-120s Horizontal YouTube Long-Form with 200-280 words)
 Winning hooks to inspire: {winning_hooks}
-Top-performer niche styles learned: {competitor_styles}
+Top-performer YT/Reels styles learned: {competitor_styles} | {reels_styles}
+Top-performer Blogspot SEO styles learned: {blog_styles}
 Avoid: {avoid_list}
 
 Return ONLY valid JSON with keys:

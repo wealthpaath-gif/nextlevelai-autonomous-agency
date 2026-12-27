@@ -11,9 +11,14 @@ from core.memory_db import get_conn, init_db, load_strategy, save_strategy
 from departments.viral_agency import _call_free_llm
 
 NICHE_QUERIES = [
-    "ytsearch5:AI tools India Hinglish",
-    "ytsearch5:AI automation workflow tutorial",
-    "ytsearch5:best free AI tools 2026",
+    ("youtube", "ytsearch5:AI tools India Hinglish"),
+    ("youtube", "ytsearch5:AI automation workflow tutorial"),
+    ("reels", "ytsearch5:AI tools Hindi Reels shorts viral"),
+]
+
+BLOG_FEEDS = [
+    "https://dev.to/feed/tag/ai",
+    "https://hnrss.org/best?q=AI+OR+LLM",
 ]
 
 
@@ -36,10 +41,10 @@ def _ensure_benchmarks_table() -> None:
 
 
 def fetch_top_niche_videos(max_per_query: int = 4) -> list[dict[str, Any]]:
-    """Fetch metadata of top-performing AI/Tech YouTube videos via yt-dlp (no API quota used)."""
+    """Fetch metadata of top-performing YouTube, Reels, and Blogspot-style AI/Tech content."""
     _ensure_benchmarks_table()
     videos: list[dict[str, Any]] = []
-    for query in NICHE_QUERIES:
+    for platform_tag, query in NICHE_QUERIES:
         try:
             proc = subprocess.run(
                 ["yt-dlp", "--dump-single-json", "--flat-playlist", "--no-warnings", query],
@@ -59,13 +64,34 @@ def fetch_top_niche_videos(max_per_query: int = 4) -> list[dict[str, Any]]:
                 item = {
                     "video_id": vid,
                     "title": title,
-                    "channel": str(entry.get("channel") or entry.get("uploader") or ""),
+                    "channel": f"{platform_tag}:{entry.get('channel') or entry.get('uploader') or ''}",
                     "view_count": int(entry.get("view_count") or 0),
                     "duration_sec": int(entry.get("duration") or 0),
                 }
                 videos.append(item)
         except Exception:
             continue
+
+    try:
+        import feedparser
+
+        for feed_url in BLOG_FEEDS:
+            parsed = feedparser.parse(feed_url)
+            for entry in parsed.entries[:4]:
+                title = (entry.get("title") or "").strip()
+                link = (entry.get("link") or "").strip()
+                if title and link:
+                    videos.append(
+                        {
+                            "video_id": f"blog_{abs(hash(link)) % 10**10}",
+                            "title": title,
+                            "channel": "blog:top_article",
+                            "view_count": 5000,
+                            "duration_sec": 0,
+                        }
+                    )
+    except Exception:
+        pass
 
     if videos:
         now_iso = ist_now().isoformat()
@@ -120,12 +146,20 @@ def learn_from_top_performers() -> dict[str, Any]:
         ]
 
     learned = strategy.setdefault("learned_competitor_patterns", [])
+    blog_learned = strategy.setdefault("learned_blog_patterns", [])
+    reels_learned = strategy.setdefault("learned_reels_patterns", [])
     added = 0
     for p in patterns:
         if p not in learned:
             learned.append(p)
             added += 1
+        if p not in blog_learned:
+            blog_learned.append(p)
+        if p not in reels_learned:
+            reels_learned.append(p)
     strategy["learned_competitor_patterns"] = learned[-15:]
+    strategy["learned_blog_patterns"] = blog_learned[-10:]
+    strategy["learned_reels_patterns"] = reels_learned[-10:]
     strategy["last_niche_study_ist"] = ist_now().isoformat()
     save_strategy(strategy)
     return {"studied": len(videos), "patterns_added": added}
