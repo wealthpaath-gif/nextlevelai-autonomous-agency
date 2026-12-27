@@ -104,9 +104,11 @@ def publish_youtube_channel(
             client_secret=client_secret,
         )
         yt = build("youtube", "v3", credentials=creds)
+        title_suffix = " | NextLevel AI" if channel_key == "yt_ch1" else " • Tech Breakdown"
+        ch_title = pkg.youtube_title if len(pkg.youtube_title) > 75 else f"{pkg.youtube_title}{title_suffix}"
         body = {
             "snippet": {
-                "title": pkg.youtube_title[:95],
+                "title": ch_title[:95],
                 "description": f"{pkg.youtube_description}\n\n{' '.join(pkg.hashtags)}",
                 "tags": [h.lstrip("#") for h in pkg.hashtags],
                 "categoryId": "28",
@@ -157,8 +159,82 @@ def _discover_blogspot_id(access_token: str) -> str:
     return ""
 
 
-def publish_blogspot(pkg: ScriptPackage, run_id: str, dry_run: bool = False) -> dict[str, Any]:
-    """Publish official styled Hinglish SEO article to Blogspot via Blogger API v3."""
+def _upload_image_cloudinary(image_path: Path | None) -> str:
+    """Upload cover/hero image to Cloudinary so Blogspot posts have crisp relevant visuals."""
+    if not image_path or not image_path.exists():
+        return ""
+    cloud = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
+    api_key = os.getenv("CLOUDINARY_API_KEY", "").strip()
+    api_secret = os.getenv("CLOUDINARY_API_SECRET", "").strip()
+    if not (cloud and api_key and api_secret):
+        return ""
+    try:
+        import hashlib
+
+        ts = str(int(time.time()))
+        sig = hashlib.sha1(f"timestamp={ts}{api_secret}".encode("utf-8")).hexdigest()
+        with image_path.open("rb") as fh:
+            resp = requests.post(
+                f"https://api.cloudinary.com/v1_1/{cloud}/image/upload",
+                data={"api_key": api_key, "timestamp": ts, "signature": sig},
+                files={"file": fh},
+                timeout=25,
+            )
+        if resp.status_code == 200:
+            return str(resp.json().get("secure_url", ""))
+    except Exception:
+        pass
+    return ""
+
+
+def _markdown_to_clean_html(md_text: str) -> str:
+    """Convert markdown headings, bold, and lists into clean readable HTML."""
+    import html
+    import re
+
+    out: list[str] = []
+    in_list = False
+    for raw_line in md_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            continue
+        esc = html.escape(line)
+        esc = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", esc)
+        if esc.startswith("### "):
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(f"<h3 style='color:#0f172a;margin-top:22px;'>{esc[4:]}</h3>")
+        elif esc.startswith("## "):
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(f"<h2 style='color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;margin-top:28px;'>{esc[3:]}</h2>")
+        elif esc.startswith("- ") or esc.startswith("* "):
+            if not in_list:
+                out.append("<ul style='padding-left:22px;line-height:1.8;'>")
+                in_list = True
+            out.append(f"<li>{esc[2:]}</li>")
+        else:
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(f"<p style='margin:12px 0;'>{esc}</p>")
+    if in_list:
+        out.append("</ul>")
+    return "\n".join(out)
+
+
+def publish_blogspot(
+    pkg: ScriptPackage,
+    run_id: str,
+    cover_path: Path | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Publish official styled Hinglish SEO article with hero image to Blogspot."""
     cfg = AgencyConfig()
     if count_today_uploads("blogspot", "main_blog") >= cfg.max_daily_blog_posts:
         return {"platform": "blogspot", "status": "SKIPPED_DAILY_CAP"}
@@ -184,15 +260,22 @@ def publish_blogspot(pkg: ScriptPackage, run_id: str, dry_run: bool = False) -> 
         record_publication(run_id, "blogspot", "main_blog", pkg.topic, "no_blog", "SKIPPED_NO_BLOG_FOUND")
         return {"platform": "blogspot", "status": "SKIPPED_NO_BLOG_FOUND"}
 
-    body_html = pkg.blog_markdown.replace("\n\n", "</p><p>").replace("\n", "<br/>")
+    hero_url = _upload_image_cloudinary(cover_path)
+    hero_html = (
+        f"<img src='{hero_url}' alt='{pkg.topic}' style='width:100%;max-height:460px;object-fit:cover;border-radius:14px;margin-bottom:22px;'/>"
+        if hero_url
+        else ""
+    )
+    body_html = _markdown_to_clean_html(pkg.blog_markdown)
     html_content = (
-        f"<div style='font-family:system-ui,-apple-system,sans-serif;line-height:1.7;max-width:760px;margin:auto;'>"
-        f"<div style='background:#0f172a;color:#e2e8f0;padding:18px 22px;border-radius:12px;border-left:5px solid #00f0ff;margin-bottom:20px;'>"
+        f"<div style='font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:17px;color:#1e293b;line-height:1.75;max-width:780px;margin:auto;'>"
+        f"{hero_html}"
+        f"<div style='background:#0f172a;color:#e2e8f0;padding:18px 22px;border-radius:12px;border-left:5px solid #00f0ff;margin-bottom:22px;'>"
         f"<strong style='color:#00f0ff;'>NextLevel AI • Official India Tech Guide</strong><br/>{pkg.hook}"
         f"</div>"
-        f"<p>{body_html}</p>"
-        f"<hr style='margin:24px 0;border:0;border-top:1px solid #e2e8f0;'/>"
-        f"<p style='font-size:13px;color:#64748b;'>Published by NextLevel AI (business.nextlevelai@gmail.com)</p>"
+        f"{body_html}"
+        f"<hr style='margin:28px 0;border:0;border-top:1px solid #e2e8f0;'/>"
+        f"<p style='font-size:14px;color:#64748b;'>Official Guide by <strong>NextLevel AI</strong> (business.nextlevelai@gmail.com)</p>"
         f"</div>"
     )
     resp = requests.post(
@@ -226,7 +309,7 @@ def distribute_all(
     results: list[dict[str, Any]] = []
     results.append(publish_youtube_channel("yt_ch1", "YT_CH1_REFRESH_TOKEN", video_path, cover_path, pkg, run_id, video_format, dry_run))
     results.append(publish_youtube_channel("yt_ch2", "YT_CH2_REFRESH_TOKEN", video_path, cover_path, pkg, run_id, video_format, dry_run))
-    results.append(publish_blogspot(pkg, run_id, dry_run))
+    results.append(publish_blogspot(pkg, run_id, cover_path=cover_path, dry_run=dry_run))
 
     locked, reason = is_ig_fb_schedule_locked()
     if locked:

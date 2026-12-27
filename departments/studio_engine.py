@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import textwrap
 import wave
 from dataclasses import dataclass
 from pathlib import Path
@@ -150,29 +151,70 @@ def _build_sfx_bed(duration_sec: float, out_wav: Path) -> None:
         wf.writeframes(pcm.tobytes())
 
 
+def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """Load a crisp TrueType font across Ubuntu GitHub Actions and Windows."""
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+    ]
+    for path in candidates:
+        if Path(path).exists():
+            try:
+                return ImageFont.truetype(path, size)
+            except Exception:
+                pass
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
 def _render_scene_cards(
     caption_lines: list[str], topic: str, slug: str, video_format: str = "short"
 ) -> list[Path]:
-    """Create crisp 2D editorial cards (1080x1920 vertical or 1920x1080 long-form)."""
+    """Create crisp, large-font 2D editorial cards (1080x1920 vertical or 1920x1080 long-form)."""
     cards: list[Path] = []
-    width, height = (1920, 1080) if video_format == "long" else (1080, 1920)
-    lines = caption_lines or [topic[:40], "FREE AI WORKFLOW ⚡", "NEXTLEVEL AI 🚀"]
+    is_long = video_format == "long"
+    width, height = (1920, 1080) if is_long else (1080, 1920)
+    lines = caption_lines or [topic[:60], "FREE AI WORKFLOW", "NEXTLEVEL AI"]
     palettes = [
-        ("#080B12", "#00F0FF", "#FFFFFF"),
-        ("#0E0914", "#FF2A4B", "#F8FAFC"),
-        ("#06120E", "#22C55E", "#FFFFFF"),
+        ("#070B14", "#00F0FF", "#F8FAFC"),
+        ("#110918", "#FF2A4B", "#F8FAFC"),
+        ("#06130F", "#22C55E", "#F8FAFC"),
+        ("#0B1020", "#FACC15", "#F8FAFC"),
     ]
-    font_big = ImageFont.load_default()
+    font_tag = _load_font(34 if is_long else 32)
+    font_main = _load_font(68 if is_long else 62)
+    font_sub = _load_font(32 if is_long else 28)
+
     for idx, line in enumerate(lines):
         bg, accent, fg = palettes[idx % len(palettes)]
         img = Image.new("RGB", (width, height), bg)
         draw = ImageDraw.Draw(img)
-        for y in range(0, height, 96):
-            draw.line([(0, y), (width, y)], fill="#161E2E", width=1)
-        box = [140, 160, 1780, 920] if video_format == "long" else [90, 620, 990, 1280]
-        draw.rounded_rectangle(box, radius=36, fill="#111827", outline=accent, width=6)
-        draw.text((box[0] + 60, box[1] + 80), f"NEXTLEVEL AI  •  BEAT {idx + 1}", fill=accent, font=font_big)
-        draw.text((box[0] + 60, box[1] + 240), line[:52], fill=fg, font=font_big)
+        for y in range(0, height, 80):
+            draw.line([(0, y), (width, y)], fill="#141C2B", width=1)
+        for x in range(0, width, 80):
+            draw.line([(x, 0), (x, height)], fill="#141C2B", width=1)
+
+        box = [130, 140, 1790, 940] if is_long else [70, 480, 1010, 1420]
+        draw.rounded_rectangle(box, radius=40, fill="#0F172A", outline=accent, width=6)
+
+        pill = [box[0] + 55, box[1] + 55, box[0] + 540, box[1] + 125]
+        draw.rounded_rectangle(pill, radius=20, fill=accent)
+        draw.text((pill[0] + 24, pill[1] + 16), f"NEXTLEVEL AI  •  STEP {idx + 1}/{len(lines)}", fill="#050810", font=font_tag)
+
+        wrapped = textwrap.fill(line.strip(), width=34 if is_long else 22)
+        draw.multiline_text((box[0] + 55, box[1] + 200), wrapped, fill=fg, font=font_main, spacing=18)
+
+        topic_line = textwrap.fill(topic.strip(), width=54 if is_long else 34)
+        draw.multiline_text((box[0] + 55, box[3] - 160), topic_line, fill="#94A3B8", font=font_sub, spacing=10)
+
+        prog_w = int((box[2] - box[0] - 110) * ((idx + 1) / max(len(lines), 1)))
+        draw.rounded_rectangle([box[0] + 55, box[3] - 48, box[2] - 55, box[3] - 30], radius=9, fill="#1E293B")
+        draw.rounded_rectangle([box[0] + 55, box[3] - 48, box[0] + 55 + prog_w, box[3] - 30], radius=9, fill=accent)
+
         card_path = TEMP_DIR / f"{slug}_card_{idx:02d}.png"
         img.save(card_path)
         cards.append(card_path)
@@ -265,12 +307,14 @@ def render_vertical_video(
     cover_path = OUTPUT_DIR / f"{slug}_cover.jpg"
     cover_img = Image.new("RGB", (width, height), "#07090F")
     cdraw = ImageDraw.Draw(cover_img)
-    cbox = [140, 140, 1780, 940] if video_format == "long" else [90, 320, 990, 1600]
+    cbox = [110, 110, 1810, 970] if video_format == "long" else [70, 280, 1010, 1640]
     cdraw.rounded_rectangle(cbox, radius=48, fill="#0F172A", outline="#00F0FF", width=8)
-    cdraw.rounded_rectangle([cbox[0] + 50, cbox[1] + 60, cbox[0] + 430, cbox[1] + 140], radius=20, fill="#FF2A4B")
-    cdraw.text((cbox[0] + 80, cbox[1] + 85), "NEXTLEVEL AI  •  VIRAL", fill="#FFFFFF", font=ImageFont.load_default())
-    cdraw.text((cbox[0] + 50, cbox[1] + 280), (caption_lines[0] if caption_lines else topic)[:36], fill="#FFE600", font=ImageFont.load_default())
-    cdraw.text((cbox[0] + 50, cbox[1] + 440), topic[:44], fill="#FFFFFF", font=ImageFont.load_default())
+    cdraw.rounded_rectangle([cbox[0] + 55, cbox[1] + 55, cbox[0] + 560, cbox[1] + 135], radius=24, fill="#FF2A4B")
+    cdraw.text((cbox[0] + 85, cbox[1] + 75), "NEXTLEVEL AI  •  INDIA", fill="#FFFFFF", font=_load_font(36))
+    hook_txt = textwrap.fill((caption_lines[0] if caption_lines else topic).strip(), width=30 if video_format == "long" else 19)
+    cdraw.multiline_text((cbox[0] + 55, cbox[1] + 210), hook_txt, fill="#FFE600", font=_load_font(74 if video_format == "long" else 68), spacing=20)
+    sub_txt = textwrap.fill(topic.strip(), width=44 if video_format == "long" else 28)
+    cdraw.multiline_text((cbox[0] + 55, cbox[3] - 210), sub_txt, fill="#E2E8F0", font=_load_font(38 if video_format == "long" else 34), spacing=14)
     cover_img.save(cover_path, quality=92)
 
     return RenderedMedia(
