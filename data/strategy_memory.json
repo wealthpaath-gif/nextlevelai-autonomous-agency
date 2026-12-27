@@ -77,7 +77,7 @@
     "youtube_ch2": "Fast AI news, breaking drops & comparisons",
     "blogspot": "SEO Hinglish/English step-by-step companion guides"
   },
-  "practice_runs_count": 2,
+  "practice_runs_count": 3,
   "practice_log": [
     {
       "cycle": 1,
@@ -92,19 +92,29 @@
       "virality_score": 9.5,
       "notes": "Strong scroll-stopper & tight pacing.",
       "timestamp_ist": "2026-12-27T14:41:54.021493+05:30"
+    },
+    {
+      "cycle": 3,
+      "topic": "Japan's word of the year is 'gyurareru', a term for losing your job to AI",
+      "virality_score": 9.0,
+      "notes": "Hook should be <=16 punchy words.",
+      "timestamp_ist": "2026-12-27T17:38:15.257080+05:30"
     }
   ],
   "learned_competitor_patterns": [
     "Study top performer structure: 'AI Agents, Clearly Explained'",
-    "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo"
+    "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
+    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'"
   ],
   "learned_blog_patterns": [
     "Study top performer structure: 'AI Agents, Clearly Explained'",
-    "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo"
+    "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
+    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'"
   ],
   "learned_reels_patterns": [
     "Study top performer structure: 'AI Agents, Clearly Explained'",
-    "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo"
+    "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
+    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'"
   ],
-  "last_niche_study_ist": "2026-12-27T14:40:28.274828+05:30"
+  "last_niche_study_ist": "2026-12-27T17:36:31.340648+05:30"
 }
