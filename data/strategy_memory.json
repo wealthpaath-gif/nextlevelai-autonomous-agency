@@ -76,5 +76,15 @@
     "youtube_ch1": "High-CTR AI tools & tutorials",
     "youtube_ch2": "Fast AI news, breaking drops & comparisons",
     "blogspot": "SEO Hinglish/English step-by-step companion guides"
-  }
+  },
+  "practice_runs_count": 1,
+  "practice_log": [
+    {
+      "cycle": 1,
+      "topic": "OSAI Defense: AI You Control, Not AI That Controls You",
+      "virality_score": 9.5,
+      "notes": "Strong scroll-stopper & tight pacing.",
+      "timestamp_ist": "2026-12-27T12:35:01.962860+05:30"
+    }
+  ]
 }
