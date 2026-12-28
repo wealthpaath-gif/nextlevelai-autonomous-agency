@@ -25,7 +25,9 @@ def test_business_isolation_blocks_whatsapp(monkeypatch: pytest.MonkeyPatch) -> 
         assert_business_isolation()
 
 
-def test_ig_fb_schedule_lock_protects_meta_queue() -> None:
+def test_ig_fb_schedule_lock_protects_meta_queue(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("IG_FB_PAUSED_UNTIL_SCHEDULE_DONE", "true")
+    monkeypatch.setenv("IG_FB_PUBLISH_AFTER", "2027-01-23")
     locked_before, _ = is_ig_fb_schedule_locked(today=date(2026, 12, 25))
     assert locked_before is True
 

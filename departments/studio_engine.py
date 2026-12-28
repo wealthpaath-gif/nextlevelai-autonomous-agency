@@ -171,54 +171,213 @@ def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
         return ImageFont.load_default()
 
 
-def _render_scene_cards(
-    caption_lines: list[str], topic: str, slug: str, video_format: str = "short"
-) -> list[Path]:
-    """Create crisp, large-font 2D editorial cards (1080x1920 vertical or 1920x1080 long-form)."""
-    cards: list[Path] = []
+def _draw_indian_host(
+    draw: ImageDraw.ImageDraw,
+    cx: int,
+    cy: int,
+    scale: float,
+    mouth_open: float,
+    gesture_phase: float,
+    blink: bool,
+    accent: str,
+) -> None:
+    """Draw an expressive 2D Indian creator host with audio lip-sync and human gestures."""
+    import math
+
+    s = scale
+    nod_y = int(math.sin(gesture_phase * 2.1) * 6 * s)
+    tilt_x = int(math.sin(gesture_phase * 1.3) * 4 * s)
+    hx, hy = cx + tilt_x, cy + nod_y
+
+    # Shoulders / Modern Creator Hoodie
+    draw.rounded_rectangle(
+        [int(cx - 170 * s), int(cy + 105 * s), int(cx + 170 * s), int(cy + 340 * s)],
+        radius=int(70 * s),
+        fill="#1E293B",
+        outline=accent,
+        width=max(2, int(4 * s)),
+    )
+    # Hoodie collar / mic lapel
+    draw.polygon(
+        [(int(cx - 55 * s), int(cy + 105 * s)), (int(cx), int(cy + 175 * s)), (int(cx + 55 * s), int(cy + 105 * s))],
+        fill="#0F172A",
+    )
+    draw.rounded_rectangle([int(cx + 38 * s), int(cy + 165 * s), int(cx + 54 * s), int(cy + 190 * s)], radius=4, fill=accent)
+
+    # Neck
+    draw.rounded_rectangle(
+        [int(hx - 32 * s), int(hy + 65 * s), int(hx + 32 * s), int(hy + 125 * s)],
+        radius=int(12 * s),
+        fill="#B97A57",
+    )
+
+    # Head (warm Indian skin tone)
+    draw.ellipse(
+        [int(hx - 82 * s), int(hy - 105 * s), int(hx + 82 * s), int(hy + 85 * s)],
+        fill="#C6865C",
+        outline="#7C4A2D",
+        width=max(2, int(3 * s)),
+    )
+
+    # Hair (dark Indian hair + styled front)
+    draw.chord(
+        [int(hx - 86 * s), int(hy - 122 * s), int(hx + 86 * s), int(hy - 15 * s)],
+        start=185,
+        end=355,
+        fill="#111827",
+    )
+    draw.ellipse([int(hx - 78 * s), int(hy - 118 * s), int(hx + 55 * s), int(hy - 55 * s)], fill="#111827")
+
+    # Expressive Eyebrows (lift with speech amplitude)
+    brow_lift = int(mouth_open * 7 * s)
+    draw.line([(int(hx - 48 * s), int(hy - 32 * s - brow_lift)), (int(hx - 16 * s), int(hy - 36 * s - brow_lift))], fill="#111827", width=max(3, int(6 * s)))
+    draw.line([(int(hx + 16 * s), int(hy - 36 * s - brow_lift)), (int(hx + 48 * s), int(hy - 32 * s - brow_lift))], fill="#111827", width=max(3, int(6 * s)))
+
+    # Eyes (blink every ~3.5s)
+    if blink:
+        draw.line([(int(hx - 45 * s), int(hy - 14 * s)), (int(hx - 18 * s), int(hy - 14 * s))], fill="#111827", width=max(2, int(4 * s)))
+        draw.line([(int(hx + 18 * s), int(hy - 14 * s)), (int(hx + 45 * s), int(hy - 14 * s))], fill="#111827", width=max(2, int(4 * s)))
+    else:
+        for ex in (-31, 31):
+            draw.ellipse([int(hx + (ex - 13) * s), int(hy - 24 * s), int(hx + (ex + 13) * s), int(hy - 2 * s)], fill="#FFFFFF")
+            draw.ellipse([int(hx + (ex - 6) * s), int(hy - 19 * s), int(hx + (ex + 6) * s), int(hy - 7 * s)], fill="#0F172A")
+
+    # Audio-Driven Lip-Sync Mouth
+    mw = int((22 + mouth_open * 12) * s)
+    mh = int((4 + mouth_open * 22) * s)
+    if mouth_open < 0.14:
+        draw.arc([int(hx - 24 * s), int(hy + 26 * s), int(hx + 24 * s), int(hy + 48 * s)], start=15, end=165, fill="#5C1A1B", width=max(2, int(5 * s)))
+    else:
+        draw.ellipse([int(hx - mw), int(hy + 32 * s - mh // 2), int(hx + mw), int(hy + 32 * s + mh)], fill="#450A0A", outline="#7F1D1D", width=2)
+        if mouth_open > 0.45:
+            draw.rounded_rectangle([int(hx - mw * 0.6), int(hy + 32 * s - mh // 2 + 2), int(hx + mw * 0.6), int(hy + 32 * s - mh // 4 + 4)], radius=2, fill="#FFFFFF")
+
+    # Expressive Human Hand Gestures
+    hand_y = int(cy + 190 * s + math.sin(gesture_phase * 3.4) * 28 * s)
+    hand_x = int(cx + 150 * s + math.cos(gesture_phase * 2.2) * 18 * s)
+    draw.ellipse([int(hand_x - 24 * s), int(hand_y - 24 * s), int(hand_x + 24 * s), int(hand_y + 24 * s)], fill="#C6865C", outline="#7C4A2D", width=2)
+
+
+def _compute_audio_envelopes(wav_path: Path, total_frames: int, anim_fps: int) -> list[float]:
+    """Extract normalized per-frame RMS amplitude from WAV/MP3 for real lip-sync."""
+    try:
+        with wave.open(str(wav_path), "rb") as wf:
+            sr = wf.getframerate()
+            raw = wf.readframes(wf.getnframes())
+            samples = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    except Exception:
+        return [0.45 if (i % 5 != 0) else 0.1 for i in range(total_frames)]
+
+    if len(samples) == 0:
+        return [0.2] * total_frames
+
+    spf = max(len(samples) // max(total_frames, 1), 1)
+    vals: list[float] = []
+    for i in range(total_frames):
+        seg = samples[i * spf : (i + 1) * spf]
+        rms = float(np.sqrt(np.mean(seg * seg))) if len(seg) else 0.0
+        vals.append(rms)
+    peak = max(max(vals), 0.02)
+    return [min(v / (peak * 0.65), 1.0) for v in vals]
+
+
+def _render_multishot_frames(
+    caption_lines: list[str],
+    topic: str,
+    slug: str,
+    audio_path: Path,
+    duration_sec: float,
+    video_format: str = "short",
+    anim_fps: int = 12,
+) -> Path:
+    """Render multi-shot 2D animated frames with lip-synced Indian host & changing layouts."""
     is_long = video_format == "long"
     width, height = (1920, 1080) if is_long else (1080, 1920)
-    lines = caption_lines or [topic[:60], "FREE AI WORKFLOW", "NEXTLEVEL AI"]
+    total_frames = max(int(duration_sec * anim_fps), anim_fps * 8)
+
+    wav_for_rms = audio_path
+    if audio_path.suffix.lower() != ".wav":
+        tmp_wav = TEMP_DIR / f"{slug}_rms.wav"
+        subprocess.run([_find_ffmpeg(), "-y", "-i", str(audio_path), "-ac", "1", "-ar", "16000", str(tmp_wav)], capture_output=True, check=False)
+        if tmp_wav.exists():
+            wav_for_rms = tmp_wav
+
+    envelopes = _compute_audio_envelopes(wav_for_rms, total_frames, anim_fps)
+    lines = caption_lines or [topic[:42], "99% LOG YEH GALTI KARTE HAIN", "AAJ YEH STEP TRY KARO", "COMMENT 'GUIDE' FOR LINK"]
     palettes = [
         ("#070B14", "#00F0FF", "#F8FAFC"),
         ("#110918", "#FF2A4B", "#F8FAFC"),
         ("#06130F", "#22C55E", "#F8FAFC"),
         ("#0B1020", "#FACC15", "#F8FAFC"),
     ]
-    font_tag = _load_font(34 if is_long else 32)
-    font_main = _load_font(68 if is_long else 62)
-    font_sub = _load_font(32 if is_long else 28)
+    font_tag = _load_font(32 if is_long else 30)
+    font_main = _load_font(62 if is_long else 56)
+    font_sub = _load_font(30 if is_long else 26)
 
-    for idx, line in enumerate(lines):
-        bg, accent, fg = palettes[idx % len(palettes)]
+    frames_dir = TEMP_DIR / f"{slug}_frames"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    frames_per_shot = max(total_frames // max(len(lines), 1), anim_fps * 2)
+
+    for f_idx in range(total_frames):
+        shot_idx = min(f_idx // frames_per_shot, len(lines) - 1)
+        shot_type = shot_idx % 4
+        bg, accent, fg = palettes[shot_idx % len(palettes)]
         img = Image.new("RGB", (width, height), bg)
         draw = ImageDraw.Draw(img)
-        for y in range(0, height, 80):
-            draw.line([(0, y), (width, y)], fill="#141C2B", width=1)
-        for x in range(0, width, 80):
-            draw.line([(x, 0), (x, height)], fill="#141C2B", width=1)
 
-        box = [130, 140, 1790, 940] if is_long else [70, 480, 1010, 1420]
-        draw.rounded_rectangle(box, radius=40, fill="#0F172A", outline=accent, width=6)
+        for y in range(0, height, 90):
+            draw.line([(0, y), (width, y)], fill="#131B2E", width=1)
 
-        pill = [box[0] + 55, box[1] + 55, box[0] + 540, box[1] + 125]
-        draw.rounded_rectangle(pill, radius=20, fill=accent)
-        draw.text((pill[0] + 24, pill[1] + 16), f"NEXTLEVEL AI  •  STEP {idx + 1}/{len(lines)}", fill="#050810", font=font_tag)
+        # Multi-Shot Camera Framing: alternate host + card positions every 2-3s
+        if is_long:
+            host_cx = 420 if shot_type in (0, 2) else 1500
+            host_cy = 560
+            host_scale = 1.35 if shot_type == 0 else 1.15
+            box = [760, 140, 1810, 920] if shot_type in (0, 2) else [110, 140, 1180, 920]
+        else:
+            if shot_type == 0:  # Close-Up Hook Shot
+                host_cx, host_cy, host_scale = 540, 1290, 1.45
+                box = [70, 210, 1010, 820]
+            elif shot_type == 1:  # Host Bottom-Left + Problem Card Top-Right
+                host_cx, host_cy, host_scale = 280, 1340, 1.15
+                box = [80, 200, 1000, 880]
+            elif shot_type == 2:  # Host Bottom-Right + Payoff Split Card
+                host_cx, host_cy, host_scale = 800, 1340, 1.15
+                box = [80, 220, 1000, 900]
+            else:  # CTA Shot
+                host_cx, host_cy, host_scale = 540, 1270, 1.3
+                box = [70, 240, 1010, 860]
 
-        wrapped = textwrap.fill(line.strip(), width=34 if is_long else 22)
-        draw.multiline_text((box[0] + 55, box[1] + 200), wrapped, fill=fg, font=font_main, spacing=18)
+        draw.rounded_rectangle(box, radius=36, fill="#0F172A", outline=accent, width=6)
+        pill = [box[0] + 45, box[1] + 40, box[0] + 510, box[1] + 106]
+        draw.rounded_rectangle(pill, radius=18, fill=accent)
+        draw.text((pill[0] + 20, pill[1] + 14), f"NEXTLEVEL AI  •  SHOT {shot_idx + 1}/{len(lines)}", fill="#050810", font=font_tag)
 
-        topic_line = textwrap.fill(topic.strip(), width=54 if is_long else 34)
-        draw.multiline_text((box[0] + 55, box[3] - 160), topic_line, fill="#94A3B8", font=font_sub, spacing=10)
+        wrapped = textwrap.fill(lines[shot_idx].strip(), width=26 if is_long else 20)
+        draw.multiline_text((box[0] + 45, box[1] + 150), wrapped, fill=fg, font=font_main, spacing=16)
 
-        prog_w = int((box[2] - box[0] - 110) * ((idx + 1) / max(len(lines), 1)))
-        draw.rounded_rectangle([box[0] + 55, box[3] - 48, box[2] - 55, box[3] - 30], radius=9, fill="#1E293B")
-        draw.rounded_rectangle([box[0] + 55, box[3] - 48, box[0] + 55 + prog_w, box[3] - 30], radius=9, fill=accent)
+        sub_line = textwrap.fill(topic.strip(), width=42 if is_long else 32)
+        draw.multiline_text((box[0] + 45, box[3] - 130), sub_line, fill="#94A3B8", font=font_sub, spacing=8)
 
-        card_path = TEMP_DIR / f"{slug}_card_{idx:02d}.png"
-        img.save(card_path)
-        cards.append(card_path)
-    return cards
+        blink = (f_idx % (anim_fps * 3)) in (0, 1)
+        _draw_indian_host(
+            draw,
+            cx=host_cx,
+            cy=host_cy,
+            scale=host_scale,
+            mouth_open=envelopes[f_idx],
+            gesture_phase=f_idx / anim_fps,
+            blink=blink,
+            accent=accent,
+        )
+
+        prog_w = int((width - 140) * ((f_idx + 1) / total_frames))
+        draw.rounded_rectangle([70, height - 55, width - 70, height - 38], radius=8, fill="#1E293B")
+        draw.rounded_rectangle([70, height - 55, 70 + prog_w, height - 38], radius=8, fill=accent)
+
+        img.save(frames_dir / f"frame_{f_idx:05d}.jpg", quality=88)
+
+    return frames_dir
 
 
 def _write_srt(captions: list[dict[str, Any]], srt_path: Path, words_per_chunk: int = 4) -> None:
@@ -283,15 +442,16 @@ def render_vertical_video(
     final_audio = mixed_wav if mixed_wav.exists() else voice_path
 
     width, height = (1920, 1080) if video_format == "long" else (1080, 1920)
-    cards = _render_scene_cards(caption_lines, topic, slug, video_format=video_format)
-    list_file = TEMP_DIR / f"{slug}_cards.txt"
-    per_card = max(duration_sec / len(cards), 1.8)
-    list_lines: list[str] = []
-    for c in cards:
-        list_lines.append(f"file '{c.as_posix()}'")
-        list_lines.append(f"duration {per_card:.2f}")
-    list_lines.append(f"file '{cards[-1].as_posix()}'")
-    list_file.write_text("\n".join(list_lines), encoding="utf-8")
+    anim_fps = 12
+    frames_dir = _render_multishot_frames(
+        caption_lines=caption_lines,
+        topic=topic,
+        slug=slug,
+        audio_path=final_audio,
+        duration_sec=duration_sec,
+        video_format=video_format,
+        anim_fps=anim_fps,
+    )
 
     captions = extract_word_timestamps(final_audio, script_text, duration_sec)
     (TEMP_DIR / f"{slug}_captions.json").write_text(json.dumps(captions, indent=2), encoding="utf-8")
@@ -301,21 +461,18 @@ def render_vertical_video(
     out_mp4 = OUTPUT_DIR / f"{slug}.mp4"
     srt_esc = srt_path.as_posix().replace(":", r"\:")
     vf_chain = (
-        f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+        f"fps={fps},scale={width}:{height}:force_original_aspect_ratio=decrease,"
         f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,"
-        f"zoompan=z='min(zoom+0.0008,1.08)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={width}x{height}:fps={fps},"
-        f"subtitles='{srt_esc}':force_style='FontSize=20,PrimaryColour=&H00FFE600,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=65'"
+        f"subtitles='{srt_esc}':force_style='FontSize=20,PrimaryColour=&H00FFE600,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=75'"
     )
     proc = subprocess.run(
         [
             ffmpeg,
             "-y",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
+            "-framerate",
+            str(anim_fps),
             "-i",
-            str(list_file),
+            str(frames_dir / "frame_%05d.jpg"),
             "-i",
             str(final_audio),
             "-vf",
@@ -326,6 +483,8 @@ def render_vertical_video(
             "fast",
             "-crf",
             "20",
+            "-pix_fmt",
+            "yuv420p",
             "-c:a",
             "aac",
             "-b:a",
@@ -341,22 +500,22 @@ def render_vertical_video(
             [
                 ffmpeg,
                 "-y",
-                "-f",
-                "concat",
-                "-safe",
-                "0",
+                "-framerate",
+                str(anim_fps),
                 "-i",
-                str(list_file),
+                str(frames_dir / "frame_%05d.jpg"),
                 "-i",
                 str(final_audio),
                 "-vf",
-                f"fps={fps},scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2",
+                f"fps={fps},scale={width}:{height}",
                 "-c:v",
                 "libx264",
                 "-preset",
                 "fast",
                 "-crf",
                 "20",
+                "-pix_fmt",
+                "yuv420p",
                 "-c:a",
                 "aac",
                 "-b:a",
@@ -367,6 +526,7 @@ def render_vertical_video(
             capture_output=True,
             check=False,
         )
+    shutil.rmtree(frames_dir, ignore_errors=True)
 
     cover_path = OUTPUT_DIR / f"{slug}_cover.jpg"
     cover_img = Image.new("RGB", (width, height), "#07090F")

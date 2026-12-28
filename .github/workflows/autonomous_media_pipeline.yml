@@ -53,7 +53,7 @@ jobs:
           BRAND_NAME: NextLevel AI
           IG_HANDLE: '@nextlevelai.dipe'
           FB_PAGE_NAME: Nextlevelai.dipe
-          IG_FB_PAUSED_UNTIL_SCHEDULE_DONE: ${{ vars.IG_FB_PAUSED_UNTIL_SCHEDULE_DONE || 'true' }}
+          IG_FB_PAUSED_UNTIL_SCHEDULE_DONE: ${{ vars.IG_FB_PAUSED_UNTIL_SCHEDULE_DONE || 'false' }}
           IG_FB_PUBLISH_AFTER: ${{ vars.IG_FB_PUBLISH_AFTER || '2027-01-23' }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}

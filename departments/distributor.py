@@ -296,6 +296,97 @@ def publish_blogspot(
     return {"platform": "blogspot", "status": "FAILED", "code": resp.status_code}
 
 
+def _upload_video_cloudinary(video_path: Path | None) -> str:
+    """Upload MP4 to Cloudinary so Instagram Graph API can ingest a public HTTPS video_url."""
+    if not video_path or not video_path.exists():
+        return ""
+    cloud = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
+    api_key = os.getenv("CLOUDINARY_API_KEY", "").strip()
+    api_secret = os.getenv("CLOUDINARY_API_SECRET", "").strip()
+    if not (cloud and api_key and api_secret):
+        return ""
+    try:
+        import hashlib
+
+        ts = str(int(time.time()))
+        sig = hashlib.sha1(f"timestamp={ts}{api_secret}".encode("utf-8")).hexdigest()
+        with video_path.open("rb") as fh:
+            resp = requests.post(
+                f"https://api.cloudinary.com/v1_1/{cloud}/video/upload",
+                data={"api_key": api_key, "timestamp": ts, "signature": sig},
+                files={"file": fh},
+                timeout=120,
+            )
+        if resp.status_code == 200:
+            return str(resp.json().get("secure_url", ""))
+    except Exception:
+        pass
+    return ""
+
+
+def publish_instagram_reel(
+    video_path: Path,
+    cover_path: Path | None,
+    pkg: ScriptPackage,
+    run_id: str,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Publish Reel with cover photo to Instagram @nextlevelai.dipe via Graph API."""
+    ig_id = os.getenv("INSTAGRAM_ACCOUNT_ID", "").strip()
+    ig_token = os.getenv("INSTAGRAM_ACCESS_TOKEN", "").strip()
+    if dry_run or not (ig_id and ig_token):
+        status = "DRY_RUN" if dry_run else "SKIPPED_NO_IG_TOKEN"
+        record_publication(run_id, "instagram_facebook", "@nextlevelai.dipe", pkg.topic, "pending", status)
+        return {"platform": "instagram_facebook", "status": status}
+
+    _anti_ban_jitter(dry_run)
+    video_url = _upload_video_cloudinary(video_path)
+    cover_url = _upload_image_cloudinary(cover_path)
+    if not video_url:
+        record_publication(run_id, "instagram_facebook", "@nextlevelai.dipe", pkg.topic, "", "FAILED_VIDEO_HOST")
+        return {"platform": "instagram_facebook", "status": "FAILED_VIDEO_HOST"}
+
+    caption = f"{pkg.hook}\n\n{pkg.youtube_description}\n\n{' '.join(pkg.hashtags)}"[:2100]
+    payload: dict[str, Any] = {
+        "media_type": "REELS",
+        "video_url": video_url,
+        "caption": caption,
+        "share_to_feed": "true",
+        "access_token": ig_token,
+    }
+    if cover_url:
+        payload["cover_url"] = cover_url
+
+    c_resp = requests.post(f"https://graph.facebook.com/v21.0/{ig_id}/media", data=payload, timeout=30).json()
+    creation_id = c_resp.get("id")
+    if not creation_id:
+        record_publication(run_id, "instagram_facebook", "@nextlevelai.dipe", pkg.topic, "", "FAILED")
+        return {"platform": "instagram_facebook", "status": "FAILED", "error": c_resp}
+
+    for _ in range(18):
+        st = requests.get(
+            f"https://graph.facebook.com/v21.0/{creation_id}",
+            params={"fields": "status_code", "access_token": ig_token},
+            timeout=15,
+        ).json()
+        if st.get("status_code") == "FINISHED":
+            break
+        if st.get("status_code") == "ERROR":
+            record_publication(run_id, "instagram_facebook", "@nextlevelai.dipe", pkg.topic, "", "FAILED")
+            return {"platform": "instagram_facebook", "status": "FAILED", "error": st}
+        time.sleep(5)
+
+    p_resp = requests.post(
+        f"https://graph.facebook.com/v21.0/{ig_id}/media_publish",
+        data={"creation_id": creation_id, "access_token": ig_token},
+        timeout=30,
+    ).json()
+    media_id = str(p_resp.get("id") or "")
+    status = "PUBLISHED" if media_id else "FAILED"
+    record_publication(run_id, "instagram_facebook", "@nextlevelai.dipe", pkg.topic, media_id, status)
+    return {"platform": "instagram_facebook", "status": status, "id": media_id, "raw": p_resp}
+
+
 def distribute_all(
     video_path: Path,
     pkg: ScriptPackage,
@@ -320,6 +411,6 @@ def distribute_all(
     elif count_today_uploads("instagram_facebook", "@nextlevelai.dipe") >= cfg.max_daily_ig_fb_posts:
         results.append({"platform": "instagram_facebook", "status": "SKIPPED_DAILY_CAP"})
     else:
-        results.append({"platform": "instagram_facebook", "status": "READY_FOR_GRAPH_API", "daily_cap": cfg.max_daily_ig_fb_posts})
+        results.append(publish_instagram_reel(video_path, cover_path, pkg, run_id, dry_run))
 
     return results
