@@ -43,13 +43,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: 'pip'
 
       - name: Install System FFmpeg & Python Dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-          pip install -r requirements.txt
+          pip install --no-cache-dir -r requirements.txt
           playwright install chromium
 
       - name: Run Hermes Orchestrator

@@ -9,14 +9,14 @@ from core.config import AgencyConfig, BACKUPS_DIR, OUTPUT_DIR, TEMP_DIR, ist_now
 from core.memory_db import DB_PATH, STRATEGY_PATH
 
 
-def backup_agency_state(max_keep: int = 7) -> Path | None:
-    """Create timestamped backup of history.db and strategy_memory.json; prune old backups."""
+def backup_agency_state(max_keep: int = 3) -> Path | None:
+    """Create lightweight JSON snapshot of strategy_memory.json; prune old backups to keep repo tiny."""
     stamp = ist_now().strftime("%Y%m%d_%H%M%S")
     snap_dir = BACKUPS_DIR / stamp
     snap_dir.mkdir(parents=True, exist_ok=True)
 
     copied = False
-    for src in (DB_PATH, STRATEGY_PATH):
+    for src in (STRATEGY_PATH,):
         if src.exists():
             shutil.copy2(src, snap_dir / src.name)
             copied = True
