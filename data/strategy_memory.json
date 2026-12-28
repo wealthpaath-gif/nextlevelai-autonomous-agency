@@ -77,7 +77,7 @@
     "youtube_ch2": "Fast AI news, breaking drops & comparisons",
     "blogspot": "SEO Hinglish/English step-by-step companion guides"
   },
-  "practice_runs_count": 3,
+  "practice_runs_count": 4,
   "practice_log": [
     {
       "cycle": 1,
@@ -99,22 +99,32 @@
       "virality_score": 9.0,
       "notes": "Hook should be <=16 punchy words.",
       "timestamp_ist": "2026-12-27T17:38:15.257080+05:30"
+    },
+    {
+      "cycle": 4,
+      "topic": "Trump warns Republicans that chip export bill would make attack on Taiwan ‘inevitable’",
+      "virality_score": 9.5,
+      "notes": "Strong scroll-stopper & tight pacing.",
+      "timestamp_ist": "2026-12-28T11:54:16.395425+05:30"
     }
   ],
   "learned_competitor_patterns": [
     "Study top performer structure: 'AI Agents, Clearly Explained'",
     "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
-    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'"
+    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'",
+    "Study top performer structure: 'Make Any Viral Animated Videos with Claude AI on Mobile (10 Skills)'"
   ],
   "learned_blog_patterns": [
     "Study top performer structure: 'AI Agents, Clearly Explained'",
     "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
-    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'"
+    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'",
+    "Study top performer structure: 'Make Any Viral Animated Videos with Claude AI on Mobile (10 Skills)'"
   ],
   "learned_reels_patterns": [
     "Study top performer structure: 'AI Agents, Clearly Explained'",
     "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
-    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'"
+    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'",
+    "Study top performer structure: 'Make Any Viral Animated Videos with Claude AI on Mobile (10 Skills)'"
   ],
-  "last_niche_study_ist": "2026-12-27T17:36:31.340648+05:30"
+  "last_niche_study_ist": "2026-12-28T11:53:52.660595+05:30"
 }
