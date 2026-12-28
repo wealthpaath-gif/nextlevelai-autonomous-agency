@@ -76,5 +76,72 @@
     "youtube_ch1": "High-CTR AI tools & tutorials",
     "youtube_ch2": "Fast AI news, breaking drops & comparisons",
     "blogspot": "SEO Hinglish/English step-by-step companion guides"
-  }
+  },
+  "practice_runs_count": 6,
+  "practice_log": [
+    {
+      "cycle": 1,
+      "topic": "OSAI Defense: AI You Control, Not AI That Controls You",
+      "virality_score": 9.5,
+      "notes": "Strong scroll-stopper & tight pacing.",
+      "timestamp_ist": "2026-12-27T12:35:01.962860+05:30"
+    },
+    {
+      "cycle": 2,
+      "topic": "Inside Anthropic, AI agents run the show and humans try to catch up",
+      "virality_score": 9.5,
+      "notes": "Strong scroll-stopper & tight pacing.",
+      "timestamp_ist": "2026-12-27T14:41:54.021493+05:30"
+    },
+    {
+      "cycle": 3,
+      "topic": "Japan's word of the year is 'gyurareru', a term for losing your job to AI",
+      "virality_score": 9.0,
+      "notes": "Hook should be <=16 punchy words.",
+      "timestamp_ist": "2026-12-27T17:38:15.257080+05:30"
+    },
+    {
+      "cycle": 4,
+      "topic": "Trump warns Republicans that chip export bill would make attack on Taiwan ‘inevitable’",
+      "virality_score": 9.5,
+      "notes": "Strong scroll-stopper & tight pacing.",
+      "timestamp_ist": "2026-12-28T11:54:16.395425+05:30"
+    },
+    {
+      "cycle": 5,
+      "topic": "Microsoft CEO admits he's not convinced AI is improving people's lives",
+      "virality_score": 9.5,
+      "notes": "Strong scroll-stopper & tight pacing.",
+      "timestamp_ist": "2026-12-28T15:05:04.560916+05:30"
+    },
+    {
+      "cycle": 6,
+      "topic": "The AI race to where?",
+      "virality_score": 9.5,
+      "notes": "Strong scroll-stopper & tight pacing.",
+      "timestamp_ist": "2026-12-28T17:49:32.578324+05:30"
+    }
+  ],
+  "learned_competitor_patterns": [
+    "Study top performer structure: 'AI Agents, Clearly Explained'",
+    "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
+    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'",
+    "Study top performer structure: 'Make Any Viral Animated Videos with Claude AI on Mobile (10 Skills)'",
+    "Study top performer structure: '4 AI Agents To Automate 99% Of Your Life'"
+  ],
+  "learned_blog_patterns": [
+    "Study top performer structure: 'AI Agents, Clearly Explained'",
+    "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
+    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'",
+    "Study top performer structure: 'Make Any Viral Animated Videos with Claude AI on Mobile (10 Skills)'",
+    "Study top performer structure: '4 AI Agents To Automate 99% Of Your Life'"
+  ],
+  "learned_reels_patterns": [
+    "Study top performer structure: 'AI Agents, Clearly Explained'",
+    "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
+    "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'",
+    "Study top performer structure: 'Make Any Viral Animated Videos with Claude AI on Mobile (10 Skills)'",
+    "Study top performer structure: '4 AI Agents To Automate 99% Of Your Life'"
+  ],
+  "last_niche_study_ist": "2026-12-28T17:49:13.530646+05:30"
 }
