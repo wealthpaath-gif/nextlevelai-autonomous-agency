@@ -221,6 +221,30 @@ def _render_scene_cards(
     return cards
 
 
+def _write_srt(captions: list[dict[str, Any]], srt_path: Path, words_per_chunk: int = 4) -> None:
+    """Write a clean .srt subtitle file grouped in punchy 3-4 word chunks."""
+    def _fmt(sec: float) -> str:
+        ms = int(round((sec % 1) * 1000))
+        s = int(sec) % 60
+        m = (int(sec) // 60) % 60
+        h = int(sec) // 3600
+        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+    lines: list[str] = []
+    idx = 1
+    for i in range(0, len(captions), words_per_chunk):
+        chunk = captions[i : i + words_per_chunk]
+        if not chunk:
+            continue
+        start = float(chunk[0]["start"])
+        end = max(float(chunk[-1]["end"]), start + 0.25)
+        text = " ".join(str(w["word"]) for w in chunk).strip()
+        if text:
+            lines.extend([str(idx), f"{_fmt(start)} --> {_fmt(end)}", text, ""])
+            idx += 1
+    srt_path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def render_vertical_video(
     script_text: str,
     caption_lines: list[str],
@@ -229,7 +253,7 @@ def render_vertical_video(
     fps: int = 60,
     video_format: str = "short",
 ) -> RenderedMedia:
-    """Assemble voiceover, SFX bed, and 2D motion video (short 9:16 or long 16:9) via FFmpeg."""
+    """Assemble voiceover, SFX bed, active 2D zoompan motion & synced captions via FFmpeg."""
     ffmpeg = _find_ffmpeg()
     voice_path, tts_engine = generate_voiceover(script_text, slug)
     duration_sec = max(len(script_text.split()) / 2.6, 12.0)
@@ -269,8 +293,20 @@ def render_vertical_video(
     list_lines.append(f"file '{cards[-1].as_posix()}'")
     list_file.write_text("\n".join(list_lines), encoding="utf-8")
 
+    captions = extract_word_timestamps(final_audio, script_text, duration_sec)
+    (TEMP_DIR / f"{slug}_captions.json").write_text(json.dumps(captions, indent=2), encoding="utf-8")
+    srt_path = TEMP_DIR / f"{slug}.srt"
+    _write_srt(captions, srt_path)
+
     out_mp4 = OUTPUT_DIR / f"{slug}.mp4"
-    subprocess.run(
+    srt_esc = srt_path.as_posix().replace(":", r"\:")
+    vf_chain = (
+        f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+        f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,"
+        f"zoompan=z='min(zoom+0.0008,1.08)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={width}x{height}:fps={fps},"
+        f"subtitles='{srt_esc}':force_style='FontSize=20,PrimaryColour=&H00FFE600,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=65'"
+    )
+    proc = subprocess.run(
         [
             ffmpeg,
             "-y",
@@ -283,7 +319,7 @@ def render_vertical_video(
             "-i",
             str(final_audio),
             "-vf",
-            f"fps={fps},scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2",
+            vf_chain,
             "-c:v",
             "libx264",
             "-preset",
@@ -300,9 +336,37 @@ def render_vertical_video(
         capture_output=True,
         check=False,
     )
-
-    captions = extract_word_timestamps(final_audio, script_text, duration_sec)
-    (TEMP_DIR / f"{slug}_captions.json").write_text(json.dumps(captions, indent=2), encoding="utf-8")
+    if proc.returncode != 0 or not out_mp4.exists():
+        subprocess.run(
+            [
+                ffmpeg,
+                "-y",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(list_file),
+                "-i",
+                str(final_audio),
+                "-vf",
+                f"fps={fps},scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "20",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k",
+                "-shortest",
+                str(out_mp4),
+            ],
+            capture_output=True,
+            check=False,
+        )
 
     cover_path = OUTPUT_DIR / f"{slug}_cover.jpg"
     cover_img = Image.new("RGB", (width, height), "#07090F")

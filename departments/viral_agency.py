@@ -124,8 +124,18 @@ def generate_viral_script(topic: str, summary: str, style: str = "fast") -> Scri
     reels_styles = "; ".join(strategy.get("learned_reels_patterns", [])[:2])
 
     prompt = f"""
-You are the Executive Viral Storyteller for NextLevel AI (strictly India-based Hinglish audience — NEVER pure English like WealthPaath).
-North Star Target: 1,000,000 followers/subscribers per platform by 2027-03-01 — optimize for MASS Indian shareability, rewatch loop, and comments.
+You are the Autonomous Content Strategist + Personal Branding Agent for NextLevel AI (strictly India-based Hinglish audience — NEVER pure English like WealthPaath).
+Decision Order: Positioning -> Audience Problem -> Hook -> Script -> Retention -> Proof/POV -> CTA -> Conversion.
+North Star Target: 1,000,000 followers/subscribers per platform by 2027-03-01.
+
+MANDATORY PPP & HOOK RULES:
+- PROBLEM CONTENT ONLY: Start first 2s with a real user symptom/pain point (NEVER generic "AI ke 5 tools" or "Hello dosto").
+- 3-Step Hook: Symptom -> Pull (Belief Break / Hidden Truth / Proof) -> Twist.
+- Mute-Friendly Frame-1 Hook: <= 7 words.
+- Perception Break: Challenge 1 common myth/belief, then give 1 actionable Payoff step users can do TODAY.
+- Rhythm Rule: Follow longer sentences with a punchy 3-5 word line.
+- Single Specific CTA: End with 1 keyword trigger (e.g. Comment "GUIDE" / "SCRIPT" / "START") + seamless loop.
+
 Topic: {topic}
 Context: {summary}
 Style: {style} (fast=35s punchy Short/Reel with 75-115 words, deep=90-120s Horizontal YouTube Long-Form with 200-280 words)
@@ -135,12 +145,12 @@ Top-performer Blogspot SEO styles learned: {blog_styles}
 Avoid: {avoid_list}
 
 Return ONLY valid JSON with keys:
-- "hook": 1 shocking 0-3s scroll-stopper sentence in conversational Indian Hinglish
-- "voice_script": natural India-based conversational Hinglish (like a witty Indian friend, NO "Hello dosto", include 1 brief relatable Indian joke/sarcasm, clear practical steps, seamless loop ending back to hook for fast style, and reason-based CTA for NextLevel AI)
-- "caption_lines": array of 6-8 short punchy on-screen visual beat lines (Hinglish)
-- "youtube_title": <=70 char high-CTR Hinglish/India title
-- "youtube_description": 3-line India-based Hinglish SEO summary + CTA
-- "blog_markdown": 450-word official India-based Hinglish tech article with clean Markdown headings (## Kyun Zaruri Hai, ## Step-by-Step Setup Guide, ## Pro Tips, ## Quick FAQ) for Blogspot
+- "hook": <= 7 words mute-friendly symptom/problem scroll-stopper in conversational Indian Hinglish
+- "voice_script": natural India-based conversational Hinglish (like a witty Indian friend, NO "Hello dosto", Symptom -> Belief Break -> Payoff -> 1 specific keyword CTA)
+- "caption_lines": array of 6-8 short punchy on-screen visual beat lines (Hinglish, <= 6 words each)
+- "youtube_title": <=70 char problem-first high-CTR Hinglish/India title
+- "youtube_description": 3-line India-based Hinglish SEO summary + searchable keyword phrases + 1 keyword CTA
+- "blog_markdown": 450-word official India-based Hinglish tech article with clean Markdown headings (## Asli Problem Kya Hai, ## Step-by-Step Solution, ## Pro Tips, ## Quick FAQ) for Blogspot
 - "hashtags": exact 5 relevant India/AI hashtags
 """
 
