@@ -77,7 +77,7 @@
     "youtube_ch2": "Fast AI news, breaking drops & comparisons",
     "blogspot": "SEO Hinglish/English step-by-step companion guides"
   },
-  "practice_runs_count": 6,
+  "practice_runs_count": 8,
   "practice_log": [
     {
       "cycle": 1,
@@ -120,6 +120,20 @@
       "virality_score": 9.5,
       "notes": "Strong scroll-stopper & tight pacing.",
       "timestamp_ist": "2026-12-28T17:49:32.578324+05:30"
+    },
+    {
+      "cycle": 7,
+      "topic": "AI’s gift to workers in 2027 could be more security holes to patch",
+      "virality_score": 9.0,
+      "notes": "Hook should be <=16 punchy words.",
+      "timestamp_ist": "2026-12-29T13:59:46.720035+05:30"
+    },
+    {
+      "cycle": 8,
+      "topic": "Meta has been selling a sunny story about AI, but in private, its chief AI officer painted a different picture",
+      "virality_score": 9.0,
+      "notes": "Hook should be <=16 punchy words.",
+      "timestamp_ist": "2026-12-30T13:58:15.459442+05:30"
     }
   ],
   "learned_competitor_patterns": [
@@ -127,21 +141,24 @@
     "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
     "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'",
     "Study top performer structure: 'Make Any Viral Animated Videos with Claude AI on Mobile (10 Skills)'",
-    "Study top performer structure: '4 AI Agents To Automate 99% Of Your Life'"
+    "Study top performer structure: '4 AI Agents To Automate 99% Of Your Life'",
+    "Study top performer structure: 'AI Complete Crash Course for Beginners in Hindi | Learn Artificial Int'"
   ],
   "learned_blog_patterns": [
     "Study top performer structure: 'AI Agents, Clearly Explained'",
     "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
     "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'",
     "Study top performer structure: 'Make Any Viral Animated Videos with Claude AI on Mobile (10 Skills)'",
-    "Study top performer structure: '4 AI Agents To Automate 99% Of Your Life'"
+    "Study top performer structure: '4 AI Agents To Automate 99% Of Your Life'",
+    "Study top performer structure: 'AI Complete Crash Course for Beginners in Hindi | Learn Artificial Int'"
   ],
   "learned_reels_patterns": [
     "Study top performer structure: 'AI Agents, Clearly Explained'",
     "Lead with concrete rupee/time payoff in first 3 seconds + proof-first demo",
     "Study top performer structure: 'How to Build & Sell AI Automations: Ultimate Beginner’s Guide'",
     "Study top performer structure: 'Make Any Viral Animated Videos with Claude AI on Mobile (10 Skills)'",
-    "Study top performer structure: '4 AI Agents To Automate 99% Of Your Life'"
+    "Study top performer structure: '4 AI Agents To Automate 99% Of Your Life'",
+    "Study top performer structure: 'AI Complete Crash Course for Beginners in Hindi | Learn Artificial Int'"
   ],
-  "last_niche_study_ist": "2026-12-28T17:49:13.530646+05:30"
+  "last_niche_study_ist": "2026-12-30T13:57:58.502991+05:30"
 }
